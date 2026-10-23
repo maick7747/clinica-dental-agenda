@@ -109,6 +109,36 @@ class CapturasValidacionTest {
                     ((DatePicker) raiz.lookup("#campoFechaNac")).setValue(null);
                     ((Button) raiz.lookup("#btnGuardar")).fire();
                 });
+
+        capturar(carpeta, "V4_usuarios_validacion", "/pe/edu/utp/dentrix/fxml/usuarios.fxml",
+                raiz -> {
+                    ((TextField) raiz.lookup("#campoUsername")).setText("ab");
+                    ((TextField) raiz.lookup("#campoNombres")).setText("");
+                    ((TextField) raiz.lookup("#campoApellidos")).setText("");
+                    ((TextField) raiz.lookup("#campoDni")).setText("12");
+                    ((Button) raiz.lookup("#btnGuardarUsuario")).fire();
+                });
+
+        capturar(carpeta, "V4_caja_validacion", "/pe/edu/utp/dentrix/fxml/caja.fxml",
+                raiz -> {
+                    ((TextField) raiz.lookup("#campoCantidad")).setText("abc");
+                    ((TextField) raiz.lookup("#campoPieza")).setText("49");
+                    ((Button) raiz.lookup("#btnAgregarLinea")).fire();
+                    javafx.scene.control.ComboBox<?> modalidad =
+                            (javafx.scene.control.ComboBox<?>) raiz.lookup("#comboModalidad");
+                    if (modalidad != null && !modalidad.getItems().isEmpty()) {
+                        int indice = 0;
+                        for (int i = 0; i < modalidad.getItems().size(); i++) {
+                            if ("YAPE".equals(String.valueOf(modalidad.getItems().get(i)))) {
+                                indice = i;
+                                break;
+                            }
+                        }
+                        modalidad.getSelectionModel().select(indice);
+                    }
+                    ((TextField) raiz.lookup("#campoOperacion")).setText("");
+                    ((Button) raiz.lookup("#btnEmitirBoleta")).fire();
+                });
     }
 
     private void capturar(File carpeta, String nombre, String fxml, Consumer<Parent> preparar)
