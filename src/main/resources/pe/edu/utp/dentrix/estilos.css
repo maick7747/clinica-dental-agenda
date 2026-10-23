@@ -599,3 +599,17 @@
     -fx-background-color: #E2E8F0;
     -fx-text-fill: #475569;
 }
+/* ===== Validacion en vivo (F2) ===== */
+.campo-error {
+    -fx-border-color: #DC2626;
+    -fx-background-color: #FEF2F2;
+}
+
+.campo-error:focused {
+    -fx-border-color: #DC2626;
+}
+
+.mensaje-campo {
+    -fx-text-fill: #DC2626;
+    -fx-font-size: 11px;
+}

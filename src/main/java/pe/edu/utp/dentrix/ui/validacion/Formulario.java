@@ -8,10 +8,24 @@ public final class Formulario {
     private final List<CampoValidado> campos = new ArrayList<>();
 
     public Formulario agregar(CampoValidado campo) {
-        throw new UnsupportedOperationException("Formulario.agregar aun no implementado");
+        campos.add(campo);
+        return this;
     }
 
     public boolean validar() {
-        throw new UnsupportedOperationException("Formulario.validar aun no implementado");
+        boolean valido = true;
+        CampoValidado primero = null;
+        for (CampoValidado campo : campos) {
+            if (!campo.esValido()) {
+                valido = false;
+                if (primero == null) {
+                    primero = campo;
+                }
+            }
+        }
+        if (primero != null) {
+            primero.control().requestFocus();
+        }
+        return valido;
     }
 }
