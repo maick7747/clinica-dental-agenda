@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import org.junit.jupiter.api.Test;
 import pe.edu.utp.dentrix.config.ConexionBD;
@@ -99,6 +100,14 @@ class PacientesFxmlTest {
         assertNotNull(pantalla.lookup("#comboEstado"), "Falta el estado del paciente");
         assertNotNull((Button) pantalla.lookup("#btnAnular"), "Falta el boton Anular");
         assertNotNull((Button) pantalla.lookup("#btnReactivar"), "Falta el boton Reactivar");
+        assertNotNull((Button) pantalla.lookup("#btnGuardar"), "Falta el boton Guardar paciente");
+        assertNotNull(pantalla.lookup("#errorDni"), "Falta la etiqueta de error del DNI");
+        assertNotNull(pantalla.lookup("#errorApellidos"), "Falta la etiqueta de error de apellidos");
+        assertNotNull(pantalla.lookup("#errorNombres"), "Falta la etiqueta de error de nombres");
+        assertNotNull(pantalla.lookup("#errorFechaNac"), "Falta la etiqueta de error de la fecha");
+        assertNotNull(pantalla.lookup("#errorCelular"), "Falta la etiqueta de error del telefono");
+        assertTrue(enFx(() -> !((Label) pantalla.lookup("#errorDni")).isVisible()),
+                "El error del DNI no debe mostrarse al abrir la ficha");
         assertTrue(enFx(() -> ((Button) pantalla.lookup("#btnAnular")).getText().toLowerCase()
                         .contains("anular")),
                 "R22: el paciente no se elimina, se anula");
