@@ -1,0 +1,163 @@
+package pe.edu.utp.dentrix.ui;
+
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.TextField;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
+import pe.edu.utp.dentrix.config.AppContext;
+import pe.edu.utp.dentrix.config.ConexionBD;
+import pe.edu.utp.dentrix.excepcion.DentrixException;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.sql.Connection;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Capturas del antes/despues de la validacion en vivo (F2).
+ * No forma parte de la suite funcional: se ejecuta solo con
+ * -Dtest=CapturasValidacionTest -Dcapturas.dir=docs/capturas_app
+ */
+class CapturasValidacionTest {
+
+    private static final int ANCHO = 1280;
+    private static final int ALTO = 800;
+
+    private static void arrancarJavaFx() {
+        try {
+            Platform.startup(() -> { });
+        } catch (IllegalStateException yaArrancado) {
+        }
+        Platform.setImplicitExit(false);
+    }
+
+    private static <T> T enFx(Callable<T> accion) throws Exception {
+        CountDownLatch listo = new CountDownLatch(1);
+        AtomicReference<T> valor = new AtomicReference<>();
+        AtomicReference<Throwable> fallo = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                valor.set(accion.call());
+            } catch (Throwable t) {
+                fallo.set(t);
+            } finally {
+                listo.countDown();
+            }
+        });
+        if (!listo.await(40, TimeUnit.SECONDS)) {
+            throw new AssertionError("La operacion en el hilo de JavaFX no termino");
+        }
+        if (fallo.get() != null) {
+            throw new AssertionError(fallo.get().getMessage(), fallo.get());
+        }
+        return valor.get();
+    }
+
+    @Test
+    void capturarValidacionEnVivo() throws Exception {
+        String destino = System.getenv("CAPTURAS_DIR");
+        if (destino == null || destino.isBlank()) {
+            destino = System.getProperty("capturas.dir");
+        }
+        assumeTrue(destino != null && !destino.isBlank(), "Falta CAPTURAS_DIR");
+
+        Connection conexion = null;
+        try {
+            conexion = ConexionBD.abrir();
+        } catch (DentrixException e) {
+            conexion = null;
+        }
+        assumeTrue(conexion != null, "config.properties o BD no disponibles");
+        conexion.close();
+
+        File carpeta = new File(destino);
+        carpeta.mkdirs();
+
+        AppContext contexto = AppContext.get();
+        var usuario = contexto.usuarios().buscarPorUsername("jvallejos")
+                .orElseThrow(() -> new IllegalStateException("Falta el usuario jvallejos"));
+        var rol = contexto.roles().buscarPorId(usuario.getRolId())
+                .orElseThrow(() -> new IllegalStateException("Falta el rol de jvallejos"));
+        contexto.sesion().abrir(usuario, rol);
+
+        arrancarJavaFx();
+
+        capturar(carpeta, "V3_login_validacion", "/pe/edu/utp/dentrix/fxml/login.fxml",
+                raiz -> ((Button) raiz.lookup("#btnIngresar")).fire());
+
+        capturar(carpeta, "V3_pacientes_validacion", "/pe/edu/utp/dentrix/fxml/pacientes.fxml",
+                raiz -> {
+                    ((TextField) raiz.lookup("#campoDni")).setText("12");
+                    ((TextField) raiz.lookup("#campoApellidos")).setText("");
+                    ((TextField) raiz.lookup("#campoNombres")).setText("");
+                    ((TextField) raiz.lookup("#campoCelular")).setText("abc");
+                    ((DatePicker) raiz.lookup("#campoFechaNac")).setValue(null);
+                    ((Button) raiz.lookup("#btnGuardar")).fire();
+                });
+    }
+
+    private void capturar(File carpeta, String nombre, String fxml, Consumer<Parent> preparar)
+            throws Exception {
+        Parent raiz = enFx(() -> {
+            Parent cargado = FXMLLoader.load(getClass().getResource(fxml));
+            Scene escena = new Scene(cargado, ANCHO, ALTO);
+            escena.setFill(Color.WHITE);
+            escena.getStylesheets().add(getClass()
+                    .getResource("/pe/edu/utp/dentrix/estilos.css").toExternalForm());
+            Stage stage = new Stage();
+            stage.setScene(escena);
+            stage.show();
+            cargado.applyCss();
+            cargado.layout();
+            return cargado;
+        });
+        Thread.sleep(2000);
+        if (preparar != null) {
+            enFx(() -> {
+                preparar.accept(raiz);
+                return null;
+            });
+            Thread.sleep(1200);
+        }
+        enFx(() -> {
+            raiz.applyCss();
+            raiz.layout();
+            return null;
+        });
+        WritableImage imagen = enFx(() -> raiz.getScene().snapshot(null));
+        guardar(imagen, new File(carpeta, nombre + ".png"));
+        enFx(() -> {
+            ((Stage) raiz.getScene().getWindow()).close();
+            return null;
+        });
+        System.out.println("CAPTURA " + new File(carpeta, nombre + ".png").getAbsolutePath());
+    }
+
+    private void guardar(WritableImage imagen, File archivo) throws Exception {
+        int ancho = (int) imagen.getWidth();
+        int alto = (int) imagen.getHeight();
+        BufferedImage salida = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_ARGB);
+        PixelReader lector = imagen.getPixelReader();
+        for (int y = 0; y < alto; y++) {
+            for (int x = 0; x < ancho; x++) {
+                salida.setRGB(x, y, lector.getArgb(x, y));
+            }
+        }
+        ImageIO.write(salida, "png", archivo);
+    }
+}

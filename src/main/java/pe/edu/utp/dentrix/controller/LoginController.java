@@ -10,16 +10,27 @@ import pe.edu.utp.dentrix.config.AppContext;
 import pe.edu.utp.dentrix.model.Rol;
 import pe.edu.utp.dentrix.model.Usuario;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 public class LoginController {
 
     private static final String FXML_MENU = "/pe/edu/utp/dentrix/fxml/menu-principal.fxml";
+
+    private final Formulario formulario = new Formulario();
 
     @FXML
     private TextField campoUsuario;
 
     @FXML
     private PasswordField campoClave;
+
+    @FXML
+    private Label errorUsuario;
+
+    @FXML
+    private Label errorClave;
 
     @FXML
     private Label etiquetaError;
@@ -30,17 +41,24 @@ public class LoginController {
     private boolean ingresando;
 
     @FXML
+    private void initialize() {
+        formulario.agregar(CampoValidado.texto(campoUsuario, errorUsuario)
+                        .regla(v -> Validaciones.requerido(v, "El usuario")))
+                .agregar(CampoValidado.texto(campoClave, errorClave)
+                        .regla(v -> Validaciones.requerido(v, "La clave")));
+    }
+
+    @FXML
     private void onIngresarClick() {
         if (ingresando) {
             return;
         }
         mostrarError("");
-        String usuario = campoUsuario.getText() == null ? "" : campoUsuario.getText().trim();
-        String clave = campoClave.getText() == null ? "" : campoClave.getText();
-        if (usuario.isEmpty() || clave.isEmpty()) {
-            mostrarError("Escribe tu usuario y tu contraseña.");
+        if (!formulario.validar()) {
             return;
         }
+        String usuario = campoUsuario.getText().trim();
+        String clave = campoClave.getText();
         ingresando = true;
         TareasFX.ejecutar(() -> {
             AppContext contexto = AppContext.get();

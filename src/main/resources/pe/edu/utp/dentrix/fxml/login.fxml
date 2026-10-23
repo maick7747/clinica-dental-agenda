@@ -47,6 +47,7 @@
                                         </Label>
                                     </children>
                                 </StackPane>
+                                <Label fx:id="errorUsuario" styleClass="mensaje-campo" text="" />
                             </children>
                         </VBox>
                         <VBox spacing="6.0">
@@ -62,9 +63,10 @@
                                         </Label>
                                     </children>
                                 </StackPane>
+                                <Label fx:id="errorClave" styleClass="mensaje-campo" text="" />
                             </children>
                         </VBox>
-                        <Button contentDisplay="RIGHT" defaultButton="true" graphicTextGap="8.0" maxWidth="Infinity" onAction="#onIngresarClick" styleClass="button, boton-login" text="Iniciar Sesión">
+                        <Button fx:id="btnIngresar" contentDisplay="RIGHT" defaultButton="true" graphicTextGap="8.0" maxWidth="Infinity" onAction="#onIngresarClick" styleClass="button, boton-login" text="Iniciar Sesión">
                             <VBox.margin>
                                 <Insets top="8.0" />
                             </VBox.margin>

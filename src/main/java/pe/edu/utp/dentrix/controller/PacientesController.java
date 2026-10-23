@@ -22,6 +22,9 @@ import pe.edu.utp.dentrix.config.AppContext;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -38,6 +41,7 @@ public class PacientesController {
 
     private final PauseTransition esperaBusqueda = new PauseTransition(ESPERA_BUSQUEDA);
     private final AtomicInteger generacionBusqueda = new AtomicInteger();
+    private final Formulario formulario = new Formulario();
 
     @FXML
     private TextField campoBusqueda;
@@ -135,10 +139,37 @@ public class PacientesController {
     @FXML
     private Button btnReactivar;
 
+    @FXML
+    private Label errorDni;
+
+    @FXML
+    private Label errorApellidos;
+
+    @FXML
+    private Label errorNombres;
+
+    @FXML
+    private Label errorFechaNac;
+
+    @FXML
+    private Label errorCelular;
+
     private Paciente pacienteEditando;
 
     @FXML
     private void initialize() {
+        formulario.agregar(CampoValidado.texto(campoDni, errorDni).regla(Validaciones::dni))
+                .agregar(CampoValidado.texto(campoApellidos, errorApellidos)
+                        .regla(v -> Validaciones.requerido(v, "Los apellidos")))
+                .agregar(CampoValidado.texto(campoNombres, errorNombres)
+                        .regla(v -> Validaciones.requerido(v, "Los nombres")))
+                .agregar(CampoValidado.fecha(campoFechaNac, errorFechaNac)
+                        .regla(v -> campoFechaNac.getValue() == null
+                                ? null
+                                : Validaciones.fechaNoFutura(campoFechaNac.getValue(),
+                                        "La fecha de nacimiento")))
+                .agregar(CampoValidado.texto(campoCelular, errorCelular)
+                        .regla(v -> v == null || v.isBlank() ? null : Validaciones.telefono(v)));
         colCodigo.setCellValueFactory(new PropertyValueFactory<>("codigoHc"));
         colNombre.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().getApellidos() + ", " + d.getValue().getNombres()));
@@ -262,15 +293,10 @@ public class PacientesController {
     @FXML
     private void onGuardarClick() {
         indicar("", false);
+        if (!formulario.validar()) {
+            return;
+        }
         String dni = texto(campoDni);
-        if (!dni.matches("\\d{8}")) {
-            indicar("El DNI debe tener exactamente 8 digitos.", true);
-            return;
-        }
-        if (estaVacio(campoApellidos) || estaVacio(campoNombres)) {
-            indicar("Apellidos y nombres son obligatorios.", true);
-            return;
-        }
         Paciente paciente = new Paciente();
         paciente.setId(pacienteEditando == null ? null : pacienteEditando.getId());
         paciente.setDni(dni);
@@ -436,10 +462,6 @@ public class PacientesController {
         etiquetaError.setText(mensaje);
         etiquetaError.getStyleClass().removeAll("etiqueta-error", "etiqueta-ok");
         etiquetaError.getStyleClass().add(error ? "etiqueta-error" : "etiqueta-ok");
-    }
-
-    private boolean estaVacio(TextField campo) {
-        return campo.getText() == null || campo.getText().isBlank();
     }
 
     private String texto(TextField campo) {

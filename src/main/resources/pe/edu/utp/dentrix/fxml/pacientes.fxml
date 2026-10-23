@@ -65,17 +65,42 @@
                                     </columnConstraints>
                                     <children>
                                         <Label styleClass="fila-dato-label" text="DNI *" GridPane.rowIndex="0" />
-                                        <TextField fx:id="campoDni" promptText="8 digitos" styleClass="text-field, campo-formulario" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                        <VBox spacing="2.0" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                            <children>
+                                                <TextField fx:id="campoDni" promptText="8 digitos" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorDni" styleClass="mensaje-campo" text="" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="Codigo HC" GridPane.rowIndex="1" />
                                         <TextField fx:id="campoCodigo" disable="true" promptText="Autogenerado" styleClass="text-field, campo-formulario" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                                         <Label styleClass="fila-dato-label" text="Apellidos *" GridPane.rowIndex="2" />
-                                        <TextField fx:id="campoApellidos" promptText="Apellidos del paciente" styleClass="text-field, campo-formulario" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                        <VBox spacing="2.0" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                                            <children>
+                                                <TextField fx:id="campoApellidos" promptText="Apellidos del paciente" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorApellidos" styleClass="mensaje-campo" text="" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="Nombres *" GridPane.rowIndex="3" />
-                                        <TextField fx:id="campoNombres" promptText="Nombres del paciente" styleClass="text-field, campo-formulario" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                                        <VBox spacing="2.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
+                                            <children>
+                                                <TextField fx:id="campoNombres" promptText="Nombres del paciente" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorNombres" styleClass="mensaje-campo" text="" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="F. nacimiento" GridPane.rowIndex="4" />
-                                        <DatePicker fx:id="campoFechaNac" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                                        <VBox spacing="2.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
+                                            <children>
+                                                <DatePicker fx:id="campoFechaNac" maxWidth="Infinity" />
+                                                <Label fx:id="errorFechaNac" styleClass="mensaje-campo" text="" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="Telefono" GridPane.rowIndex="5" />
-                                        <TextField fx:id="campoCelular" promptText="9 digitos" styleClass="text-field, campo-formulario" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                                        <VBox spacing="2.0" GridPane.columnIndex="1" GridPane.rowIndex="5">
+                                            <children>
+                                                <TextField fx:id="campoCelular" promptText="9 digitos" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorCelular" styleClass="mensaje-campo" text="" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="Email" GridPane.rowIndex="6" />
                                         <TextField fx:id="campoEmail" promptText="correo@ejemplo.com" styleClass="text-field, campo-formulario" GridPane.columnIndex="1" GridPane.rowIndex="6" />
                                         <Label styleClass="fila-dato-label" text="Direccion" GridPane.rowIndex="7" />
@@ -120,7 +145,7 @@
                                         <Button fx:id="btnReactivar" styleClass="button, boton-primario" text="Reactivar" onAction="#onReactivarClick" />
                                     </children>
                                 </HBox>
-                                <Button defaultButton="true" maxWidth="Infinity" styleClass="button, boton-primario" text="💾 Guardar paciente" onAction="#onGuardarClick" />
+                                <Button fx:id="btnGuardar" defaultButton="true" maxWidth="Infinity" styleClass="button, boton-primario" text="💾 Guardar paciente" onAction="#onGuardarClick" />
                             </children>
                         </VBox>
                     </content>

@@ -113,7 +113,7 @@ class CampoValidadoTest {
                     .regla(v -> Validaciones.requerido(v, "El odontologo"));
 
             assertFalse(validado.esValido());
-            assertEquals("El odontologo es obligatorio", mensaje.getText());
+            assertEquals("Completa el odontologo", mensaje.getText());
 
             combo.getItems().add("Dra. Perez");
             combo.getSelectionModel().selectFirst();

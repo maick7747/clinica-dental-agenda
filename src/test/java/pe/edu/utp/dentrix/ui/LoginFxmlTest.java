@@ -84,8 +84,8 @@ class LoginFxmlTest {
         });
 
         assertTrue(errorUsuario.isVisible(), "Al ingresar sin usuario debe marcarse el campo");
-        assertEquals("El usuario es obligatorio", errorUsuario.getText());
+        assertEquals("Completa el usuario", errorUsuario.getText());
         assertTrue(errorClave.isVisible(), "Al ingresar sin clave debe marcarse el campo");
-        assertEquals("La clave es obligatoria", errorClave.getText());
+        assertEquals("Completa la clave", errorClave.getText());
     }
 }

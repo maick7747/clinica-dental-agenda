@@ -19,8 +19,8 @@ class ValidacionesTest {
     @Test
     @DisplayName("requerido: vacio y solo espacios fallan con el nombre del campo")
     void requeridoVacio() {
-        assertEquals("El nombre es obligatorio", Validaciones.requerido("   ", "El nombre"));
-        assertEquals("El nombre es obligatorio", Validaciones.requerido(null, "El nombre"));
+        assertEquals("Completa el nombre", Validaciones.requerido("   ", "El nombre"));
+        assertEquals("Completa el nombre", Validaciones.requerido(null, "El nombre"));
     }
 
     @Test

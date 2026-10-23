@@ -4,6 +4,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class Validaciones {
@@ -16,7 +17,9 @@ public final class Validaciones {
     }
 
     public static String requerido(String valor, String etiqueta) {
-        return StringUtils.isBlank(valor) ? etiqueta + " es obligatorio" : null;
+        return StringUtils.isBlank(valor)
+                ? "Completa " + etiqueta.toLowerCase(Locale.ROOT)
+                : null;
     }
 
     public static String dni(String valor) {
