@@ -18,6 +18,7 @@ import pe.edu.utp.dentrix.dto.SaldoPaciente;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Pago;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.util.Csv;
 
 import java.io.File;
 import java.math.BigDecimal;
@@ -303,7 +304,7 @@ public class ReportesController {
             sb.append("PRODUCTIVIDAD POR ODONTÓLOGO\n");
             sb.append("Odontólogo;Atendidas;Faltas;Recaudado\n");
             for (ProductividadOdontologo p : productividad) {
-                sb.append(escaparCsv(p.nombre())).append(';')
+                sb.append(Csv.campo(p.nombre())).append(';')
                         .append(p.atendidas()).append(';')
                         .append(p.faltas()).append(';')
                         .append(p.recaudado().toPlainString()).append('\n');
@@ -312,8 +313,8 @@ public class ReportesController {
             sb.append("SALDOS POR PACIENTE\n");
             sb.append("HC;Paciente;Saldo;Documentos\n");
             for (SaldoPaciente s : saldos) {
-                sb.append(escaparCsv(s.codigoHc())).append(';')
-                        .append(escaparCsv(s.nombre())).append(';')
+                sb.append(Csv.campo(s.codigoHc())).append(';')
+                        .append(Csv.campo(s.nombre())).append(';')
                         .append(s.saldo().toPlainString()).append(';')
                         .append(s.documentos()).append('\n');
             }
@@ -334,16 +335,6 @@ public class ReportesController {
             return "S/ 0.00";
         }
         return "S/ " + String.format(Locale.US, "%,.2f", valor);
-    }
-
-    private String escaparCsv(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        if (texto.contains(";") || texto.contains("\"") || texto.contains("\n")) {
-            return "\"" + texto.replace("\"", "\"\"") + "\"";
-        }
-        return texto;
     }
 
     private void cargarTodo() {
