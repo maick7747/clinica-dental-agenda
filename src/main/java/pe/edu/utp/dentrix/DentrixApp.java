@@ -4,12 +4,15 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import pe.edu.utp.dentrix.config.ConexionBD;
 
 import java.io.IOException;
 
 public class DentrixApp extends Application {
 
+    private static final Logger LOG = LoggerFactory.getLogger(DentrixApp.class);
     private static final String FXML_LOGIN = "/pe/edu/utp/dentrix/fxml/login.fxml";
     private static final String CSS_BASE = "/pe/edu/utp/dentrix/estilos.css";
     private static final int ANCHO = 1280;
@@ -17,6 +20,7 @@ public class DentrixApp extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        LOG.info("Iniciando Dentrix");
         FXMLLoader loader = new FXMLLoader(DentrixApp.class.getResource(FXML_LOGIN));
         Scene scene = new Scene(loader.load(), ANCHO, ALTO);
         scene.getStylesheets().add(DentrixApp.class.getResource(CSS_BASE).toExternalForm());
@@ -27,6 +31,7 @@ public class DentrixApp extends Application {
 
     @Override
     public void stop() {
+        LOG.info("Cerrando Dentrix");
         ConexionBD.cerrar();
     }
 
