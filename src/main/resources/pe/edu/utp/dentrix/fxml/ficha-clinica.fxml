@@ -106,12 +106,22 @@
                                 <Region HBox.hgrow="ALWAYS" styleClass="linea-seccion" />
                             </children>
                         </HBox>
-                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <HBox alignment="TOP_LEFT" spacing="8.0">
                             <children>
                                 <Label styleClass="fila-dato-label" text="Pieza:" />
-                                <ComboBox fx:id="comboPiezaOdonto" prefWidth="80.0" />
+                                <VBox spacing="4.0">
+                                    <children>
+                                        <ComboBox fx:id="comboPiezaOdonto" prefHeight="34.0" prefWidth="80.0" />
+                                        <Label fx:id="errorPiezaOdonto" maxWidth="140.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                                    </children>
+                                </VBox>
                                 <Label styleClass="fila-dato-label" text="Estado:" />
-                                <ComboBox fx:id="comboEstadoPieza" prefWidth="130.0" />
+                                <VBox spacing="4.0">
+                                    <children>
+                                        <ComboBox fx:id="comboEstadoPieza" prefHeight="34.0" prefWidth="130.0" />
+                                        <Label fx:id="errorEstadoPieza" maxWidth="140.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                                    </children>
+                                </VBox>
                                 <Label styleClass="fila-dato-label" text="Cara:" />
                                 <ComboBox fx:id="comboCara" prefWidth="110.0" />
                             </children>
@@ -119,7 +129,7 @@
                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                             <children>
                                 <TextField fx:id="campoObsPieza" prefWidth="180.0" promptText="Observacion" styleClass="text-field, campo-formulario" HBox.hgrow="ALWAYS" />
-                                <Button text="Guardar pieza" onAction="#onGuardarPiezaClick" />
+                                <Button fx:id="btnGuardarPieza" text="Guardar pieza" onAction="#onGuardarPiezaClick" />
                                 <Button text="Quitar pieza" onAction="#onQuitarPiezaClick" />
                             </children>
                         </HBox>
@@ -134,7 +144,7 @@
                         </TableView>
                     </children>
                 </VBox>
-                <ScrollPane fitToWidth="true" focusTraversable="false" hbarPolicy="NEVER" pannable="true" style="-fx-background-color: transparent; -fx-background-insets: 0;" HBox.hgrow="ALWAYS">
+                <ScrollPane fx:id="scrollFicha" fitToWidth="true" focusTraversable="false" hbarPolicy="NEVER" pannable="true" style="-fx-background-color: transparent; -fx-background-insets: 0;" HBox.hgrow="ALWAYS">
                     <content>
                         <VBox spacing="14.0">
                             <children>
@@ -150,13 +160,13 @@
                                             <children>
                                                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
                                                     <children>
-                                                        <Label styleClass="fila-dato-label" text="Motivo de consulta *" />
+                                                        <Label styleClass="fila-dato-label" text="Motivo de consulta" />
                                                         <TextArea fx:id="areaMotivo" prefHeight="60.0" prefWidth="240.0" wrapText="true" maxWidth="Infinity" styleClass="text-area, campo-formulario" />
                                                     </children>
                                                 </VBox>
                                                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
                                                     <children>
-                                                        <Label styleClass="fila-dato-label" text="Examen clinico *" />
+                                                        <Label styleClass="fila-dato-label" text="Examen clinico" />
                                                         <TextArea fx:id="areaExamen" prefHeight="60.0" prefWidth="240.0" wrapText="true" maxWidth="Infinity" styleClass="text-area, campo-formulario" />
                                                     </children>
                                                 </VBox>
@@ -197,9 +207,14 @@
                                                 <Label styleClass="badge, badge-estado, badge-estado-info" text="RF-06 PRINCIPAL" />
                                             </children>
                                         </HBox>
-                                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                        <HBox alignment="TOP_LEFT" spacing="8.0">
                                             <children>
-                                                <ComboBox fx:id="comboCie10" prefWidth="250.0" promptText="Codigo CIE-10" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <ComboBox fx:id="comboCie10" prefHeight="34.0" prefWidth="250.0" promptText="Codigo CIE-10" maxWidth="Infinity" />
+                                                        <Label fx:id="errorCie10" maxWidth="260.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                                                    </children>
+                                                </VBox>
                                                 <Label styleClass="fila-dato-label" text="Pieza FDI:" />
                                                 <ComboBox fx:id="comboPiezaDiag" prefWidth="80.0" />
                                                 <CheckBox fx:id="checkPrincipal" text="Principal" />
@@ -208,7 +223,7 @@
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
                                                 <TextField fx:id="campoObsDiag" prefWidth="200.0" promptText="Observacion" styleClass="text-field, campo-formulario" HBox.hgrow="ALWAYS" />
-                                                <Button styleClass="button, boton-primario" text="Agregar diagnostico" onAction="#onAgregarDiagnosticoClick" />
+                                                <Button fx:id="btnAgregarDiagnostico" styleClass="button, boton-primario" text="Agregar diagnostico" onAction="#onAgregarDiagnosticoClick" />
                                             </children>
                                         </HBox>
                                         <TableView fx:id="tablaDiagnosticos" prefHeight="120.0" styleClass="table-view, tabla-datos">
@@ -256,14 +271,24 @@
                                                 <Label fx:id="etiquetaEstadoPlan" styleClass="badge, badge-estado, badge-estado-gris" text="Sin plan" />
                                             </children>
                                         </HBox>
-                                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                        <HBox alignment="TOP_LEFT" spacing="8.0">
                                             <children>
-                                                <ComboBox fx:id="comboTratamiento" prefWidth="250.0" promptText="Tratamiento del tarifario" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <ComboBox fx:id="comboTratamiento" prefHeight="34.0" prefWidth="250.0" promptText="Tratamiento del tarifario" maxWidth="Infinity" />
+                                                        <Label fx:id="errorPlanTratamiento" maxWidth="280.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                                                    </children>
+                                                </VBox>
                                                 <Label styleClass="fila-dato-label" text="Pieza:" />
                                                 <ComboBox fx:id="comboPiezaPlan" prefWidth="80.0" />
                                                 <Label styleClass="fila-dato-label" text="Cant.:" />
-                                                <TextField fx:id="campoCantidadPlan" prefWidth="50.0" styleClass="text-field, campo-formulario" text="1" />
-                                                <Button text="Agregar linea" onAction="#onAgregarLineaPlanClick" />
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <TextField fx:id="campoCantidadPlan" prefWidth="50.0" styleClass="text-field, campo-formulario" text="1" />
+                                                        <Label fx:id="errorPlanCantidad" maxWidth="120.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                                                    </children>
+                                                </VBox>
+                                                <Button fx:id="btnAgregarLineaPlan" text="Agregar linea" onAction="#onAgregarLineaPlanClick" />
                                             </children>
                                         </HBox>
                                         <TableView fx:id="tablaPlan" prefHeight="140.0" styleClass="table-view, tabla-datos">

@@ -195,6 +195,38 @@ class CapturasValidacionTest {
                     ((TextField) raiz.lookup("#campoPrecio")).setText("abc");
                     ((Button) raiz.lookup("#btnGuardarTratamiento")).fire();
                 });
+
+        capturar(carpeta, "V6_ficha_odontograma_validacion",
+                "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml", ANCHO, 900,
+                raiz -> seleccionarPaciente(raiz, 2),
+                raiz -> seleccionarFicha(raiz),
+                raiz -> {
+                    ((javafx.scene.control.ComboBox<?>) raiz.lookup("#comboPiezaOdonto"))
+                            .setValue(null);
+                    ((Button) raiz.lookup("#btnGuardarPieza")).fire();
+                });
+
+        capturar(carpeta, "V6_ficha_plan_validacion",
+                "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml", ANCHO, 900,
+                raiz -> seleccionarPaciente(raiz, 2),
+                raiz -> seleccionarFicha(raiz),
+                raiz -> {
+                    ((Button) raiz.lookup("#btnAgregarDiagnostico")).fire();
+                    ((Button) raiz.lookup("#btnAgregarLineaPlan")).fire();
+                    raiz.applyCss();
+                    raiz.layout();
+                    ((javafx.scene.control.ScrollPane) raiz.lookup("#scrollFicha"))
+                            .setVvalue(0.5);
+                });
+    }
+
+    private static void seleccionarFicha(Parent raiz) {
+        javafx.scene.control.ComboBox<pe.edu.utp.dentrix.model.FichaClinica> combo =
+                (javafx.scene.control.ComboBox<pe.edu.utp.dentrix.model.FichaClinica>)
+                        raiz.lookup("#comboFichas");
+        if (!combo.getItems().isEmpty()) {
+            combo.getSelectionModel().select(0);
+        }
     }
 
     private static void seleccionarPaciente(Parent raiz, int pacienteId) {
