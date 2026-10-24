@@ -33,7 +33,12 @@
                 <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="tarjeta">
                     <children>
                         <Label style="-fx-font-size: 13px;" text="Fecha" />
-                        <DatePicker fx:id="campoFecha" prefWidth="140.0" />
+                        <VBox spacing="4.0">
+                            <children>
+                                <DatePicker fx:id="campoFecha" prefWidth="140.0" />
+                                <Label fx:id="errorFecha" maxWidth="180.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                            </children>
+                        </VBox>
                         <Label fx:id="etiquetaHoy" styleClass="badge, badge-verde" text="HOY" />
                         <Label fx:id="etiquetaConteo" styleClass="tarjeta-etiqueta" text="" />
                         <Label HBox.hgrow="ALWAYS" text=" " />
@@ -89,7 +94,12 @@
                                             </children>
                                         </VBox>
                                         <Label fx:id="etiquetaPaciente" styleClass="fila-dato-label" text="Paciente:" />
-                                        <ComboBox fx:id="comboPaciente" maxWidth="Infinity" styleClass="combo-box, combo-formulario" />
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <ComboBox fx:id="comboPaciente" maxWidth="Infinity" prefHeight="34.0" styleClass="combo-box, combo-formulario" />
+                                                <Label fx:id="errorPaciente" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
                                         <CheckBox fx:id="checkPrimeraVez" text="Primera vez (solo consulta / evaluacion)" wrapText="true" />
                                         <Label fx:id="etiquetaTratamiento" styleClass="fila-dato-label" text="Tratamiento:" />
                                         <ComboBox fx:id="comboTratamiento" maxWidth="Infinity" styleClass="combo-box, combo-formulario" />
@@ -100,6 +110,7 @@
                                                     <children>
                                                         <Label styleClass="fila-dato-label" text="Inicio *" />
                                                         <TextField fx:id="campoInicio" promptText="09:00" styleClass="text-field, campo-formulario, texto-mono" />
+                                                        <Label fx:id="errorInicio" maxWidth="200.0" styleClass="mensaje-campo" text="" wrapText="true" />
                                                     </children>
                                                 </VBox>
                                                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
@@ -112,11 +123,26 @@
                                         </HBox>
                                         <Label fx:id="etiquetaFinCalculo" styleClass="dato-secundario" text="Fin calculado: --:-- · 30 min" wrapText="true" />
                                         <Label fx:id="etiquetaMotivo" styleClass="fila-dato-label" text="Motivo:" />
-                                        <TextField fx:id="campoMotivo" promptText="Motivo de la cita o del bloque" styleClass="text-field, campo-formulario" />
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <TextField fx:id="campoMotivo" promptText="Motivo de la cita o del bloque" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorMotivo" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="Odontologo:" />
-                                        <ComboBox fx:id="comboOdontologo" maxWidth="Infinity" styleClass="combo-box, combo-formulario" />
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <ComboBox fx:id="comboOdontologo" maxWidth="Infinity" prefHeight="34.0" styleClass="combo-box, combo-formulario" />
+                                                <Label fx:id="errorOdontologo" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
                                         <Label styleClass="fila-dato-label" text="Consultorio:" />
-                                        <ComboBox fx:id="comboConsultorio" maxWidth="Infinity" styleClass="combo-box, combo-formulario" />
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <ComboBox fx:id="comboConsultorio" maxWidth="Infinity" prefHeight="34.0" styleClass="combo-box, combo-formulario" />
+                                                <Label fx:id="errorConsultorio" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
                                         <VBox styleClass="panel-observacion">
                                             <children>
                                                 <Label fx:id="etiquetaDisponibilidad" styleClass="dato-secundario" text="El fin se calcula con la duracion del catalogo." wrapText="true" />
@@ -126,7 +152,7 @@
                                         <HBox alignment="CENTER_RIGHT" spacing="8.0">
                                             <children>
                                                 <Button text="Cancelar" onAction="#onCancelarClick" />
-                                                <Button defaultButton="true" styleClass="button, boton-primario" text="Agendar cita" onAction="#onGuardarClick" />
+                                                <Button fx:id="btnGuardarCita" defaultButton="true" styleClass="button, boton-primario" text="Agendar cita" onAction="#onGuardarClick" />
                                             </children>
                                         </HBox>
                                     </children>

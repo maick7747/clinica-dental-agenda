@@ -139,13 +139,96 @@ class CapturasValidacionTest {
                     ((TextField) raiz.lookup("#campoOperacion")).setText("");
                     ((Button) raiz.lookup("#btnEmitirBoleta")).fire();
                 });
+
+        capturar(carpeta, "V5_agenda_validacion", "/pe/edu/utp/dentrix/fxml/agenda.fxml",
+                ANCHO, 1180,
+                raiz -> {
+                    ((javafx.scene.control.ComboBox<?>) raiz.lookup("#comboPaciente"))
+                            .getSelectionModel().clearSelection();
+                    ((javafx.scene.control.ComboBox<?>) raiz.lookup("#comboOdontologo"))
+                            .getSelectionModel().clearSelection();
+                    ((javafx.scene.control.ComboBox<?>) raiz.lookup("#comboConsultorio"))
+                            .getSelectionModel().clearSelection();
+                    ((TextField) raiz.lookup("#campoInicio")).setText("9");
+                    ((Button) raiz.lookup("#btnGuardarCita")).fire();
+                });
+
+        Long borrador = null;
+        boolean creado = false;
+        for (var previo : contexto.presupuestos().listarPorPaciente(2)) {
+            if ("BORRADOR".equals(previo.getEstado())) {
+                borrador = previo.getId();
+                break;
+            }
+        }
+        if (borrador == null) {
+            var fichas = contexto.fichas().listarPorPaciente(2);
+            if (!fichas.isEmpty()) {
+                borrador = contexto.presupuestos()
+                        .crearDesdeFicha(fichas.get(0).getId(), usuario.getId()).getId();
+                creado = true;
+            }
+        }
+        try {
+            if (borrador != null) {
+                Long idBorrador = borrador;
+                capturar(carpeta, "V5_presupuesto_validacion",
+                        "/pe/edu/utp/dentrix/fxml/presupuesto.fxml",
+                        raiz -> seleccionarPaciente(raiz, 2),
+                        raiz -> seleccionarPresupuesto(raiz, idBorrador),
+                        raiz -> {
+                            ((TextField) raiz.lookup("#campoPieza")).setText("49");
+                            ((Button) raiz.lookup("#btnAgregarItem")).fire();
+                        });
+            }
+        } finally {
+            if (creado && borrador != null) {
+                contexto.presupuestos().descartar(borrador);
+            }
+        }
+
+        capturar(carpeta, "V5_configuracion_validacion",
+                "/pe/edu/utp/dentrix/fxml/configuracion.fxml",
+                raiz -> {
+                    ((TextField) raiz.lookup("#campoCodTrat")).setText("");
+                    ((TextField) raiz.lookup("#campoNomTrat")).setText("");
+                    ((TextField) raiz.lookup("#campoPrecio")).setText("abc");
+                    ((Button) raiz.lookup("#btnGuardarTratamiento")).fire();
+                });
     }
 
-    private void capturar(File carpeta, String nombre, String fxml, Consumer<Parent> preparar)
-            throws Exception {
+    private static void seleccionarPaciente(Parent raiz, int pacienteId) {
+        javafx.scene.control.ComboBox<pe.edu.utp.dentrix.model.Paciente> combo =
+                (javafx.scene.control.ComboBox<pe.edu.utp.dentrix.model.Paciente>)
+                        raiz.lookup("#comboPaciente");
+        combo.getItems().stream()
+                .filter(p -> Integer.valueOf(pacienteId).equals(p.getId()))
+                .findFirst()
+                .ifPresent(combo::setValue);
+    }
+
+    private static void seleccionarPresupuesto(Parent raiz, Long presupuestoId) {
+        javafx.scene.control.ComboBox<pe.edu.utp.dentrix.model.Presupuesto> combo =
+                (javafx.scene.control.ComboBox<pe.edu.utp.dentrix.model.Presupuesto>)
+                        raiz.lookup("#comboPresupuesto");
+        combo.getItems().stream()
+                .filter(p -> presupuestoId.equals(p.getId()))
+                .findFirst()
+                .ifPresent(combo::setValue);
+    }
+
+    @SafeVarargs
+    private final void capturar(File carpeta, String nombre, String fxml,
+                                Consumer<Parent>... preparar) throws Exception {
+        capturar(carpeta, nombre, fxml, ANCHO, ALTO, preparar);
+    }
+
+    @SafeVarargs
+    private final void capturar(File carpeta, String nombre, String fxml, int ancho, int alto,
+                                Consumer<Parent>... preparar) throws Exception {
         Parent raiz = enFx(() -> {
             Parent cargado = FXMLLoader.load(getClass().getResource(fxml));
-            Scene escena = new Scene(cargado, ANCHO, ALTO);
+            Scene escena = new Scene(cargado, ancho, alto);
             escena.setFill(Color.WHITE);
             escena.getStylesheets().add(getClass()
                     .getResource("/pe/edu/utp/dentrix/estilos.css").toExternalForm());
@@ -156,13 +239,15 @@ class CapturasValidacionTest {
             cargado.layout();
             return cargado;
         });
-        Thread.sleep(2000);
+        Thread.sleep(2200);
         if (preparar != null) {
-            enFx(() -> {
-                preparar.accept(raiz);
-                return null;
-            });
-            Thread.sleep(1200);
+            for (Consumer<Parent> paso : preparar) {
+                enFx(() -> {
+                    paso.accept(raiz);
+                    return null;
+                });
+                Thread.sleep(1800);
+            }
         }
         enFx(() -> {
             raiz.applyCss();
