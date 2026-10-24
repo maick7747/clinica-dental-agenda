@@ -3,7 +3,9 @@ package pe.edu.utp.dentrix.ui;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.Pane;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -104,5 +107,58 @@ class FichaClinicaFxmlTest {
         assertNotNull(tablaEvoluciones, "Falta la tabla de evoluciones");
         assertTrue(tablaEvoluciones.getColumns().size() >= 4,
                 "La tabla de evoluciones debe mostrar fecha, estado, texto y enmienda");
+
+        assertNotNull(pantalla.lookup("#errorCie10"),
+                "Falta la etiqueta de error del diagnostico CIE-10");
+        assertNotNull(pantalla.lookup("#errorPiezaOdonto"),
+                "Falta la etiqueta de error de la pieza del odontograma");
+        assertNotNull(pantalla.lookup("#errorEstadoPieza"),
+                "Falta la etiqueta de error del estado de la pieza");
+        assertNotNull(pantalla.lookup("#errorPlanTratamiento"),
+                "Falta la etiqueta de error del tratamiento del plan");
+        assertNotNull(pantalla.lookup("#errorPlanCantidad"),
+                "Falta la etiqueta de error de la cantidad del plan");
+        Button btnGuardarPieza = (Button) pantalla.lookup("#btnGuardarPieza");
+        assertNotNull(btnGuardarPieza, "Falta el boton Guardar pieza identificable");
+        assertNotNull(pantalla.lookup("#btnAgregarDiagnostico"),
+                "Falta el boton Agregar diagnostico identificable");
+        assertNotNull(pantalla.lookup("#btnAgregarLineaPlan"),
+                "Falta el boton Agregar linea identificable");
+        Label errorPiezaOdonto = (Label) pantalla.lookup("#errorPiezaOdonto");
+        assertFalse(errorPiezaOdonto.isVisible(),
+                "Los mensajes de validacion nacen ocultos hasta que se pide guardar");
+
+        ComboBox<?> comboPiezaOdonto = (ComboBox<?>) pantalla.lookup("#comboPiezaOdonto");
+        enFx(() -> {
+            comboPiezaOdonto.setValue(null);
+            btnGuardarPieza.fire();
+            return null;
+        });
+        assertTrue(comboPiezaOdonto.getStyleClass().contains("campo-error"),
+                "Sin pieza seleccionada el combo debe marcarse en rojo");
+        assertTrue(errorPiezaOdonto.isVisible(),
+                "El error de la pieza debe mostrarse bajo el combo del odontograma");
+    }
+
+    private static <T> T enFx(java.util.concurrent.Callable<T> accion) throws Exception {
+        CountDownLatch listo = new CountDownLatch(1);
+        AtomicReference<T> valor = new AtomicReference<>();
+        AtomicReference<Throwable> fallo = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                valor.set(accion.call());
+            } catch (Throwable t) {
+                fallo.set(t);
+            } finally {
+                listo.countDown();
+            }
+        });
+        if (!listo.await(20, TimeUnit.SECONDS)) {
+            throw new AssertionError("La operacion en el hilo de JavaFX no termino");
+        }
+        if (fallo.get() != null) {
+            throw new AssertionError(fallo.get().getMessage(), fallo.get());
+        }
+        return valor.get();
     }
 }
