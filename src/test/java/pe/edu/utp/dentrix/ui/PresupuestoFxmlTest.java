@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import org.junit.jupiter.api.Test;
 import pe.edu.utp.dentrix.config.ConexionBD;
@@ -15,6 +16,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -161,5 +163,23 @@ class PresupuestoFxmlTest {
         }
         assertTrue(habilitado, "Con el plan ACEPTADO del paciente 2 y rol ADMINISTRADOR, "
                 + "el boton Enmendar plan debe estar habilitado");
+
+        assertNotNull(pantalla.lookup("#errorItemTratamiento"),
+                "Falta la etiqueta de error del tratamiento del item");
+        assertNotNull(pantalla.lookup("#errorItemPieza"),
+                "Falta la etiqueta de error de la pieza FDI");
+        assertNotNull(pantalla.lookup("#errorItemFase"),
+                "Falta la etiqueta de error de la fase del item");
+        assertNotNull(pantalla.lookup("#errorFirmante"),
+                "Falta la etiqueta de error del nombre del firmante");
+        assertNotNull(pantalla.lookup("#errorDocumento"),
+                "Falta la etiqueta de error del documento del firmante");
+        assertNotNull(pantalla.lookup("#errorRolFirmante"),
+                "Falta la etiqueta de error del rol del firmante");
+        Button btnAgregarItem = (Button) pantalla.lookup("#btnAgregarItem");
+        assertNotNull(btnAgregarItem, "Falta el boton Agregar item identificable");
+        Label errorItemPieza = (Label) pantalla.lookup("#errorItemPieza");
+        assertFalse(errorItemPieza.isVisible(),
+                "Los mensajes de validacion nacen ocultos hasta que se pide guardar");
     }
 }
