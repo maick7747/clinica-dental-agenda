@@ -4,6 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * Modelo de la cabecera de presupuesto: fila de la tabla {@code presupuesto} del esquema
+ * {@code dentrix}.
+ * <p>
+ * Guarda version, estado, vigencia, importes y trazabilidad; los items van en PresupuestoItem.
+ */
 public class Presupuesto {
 
     private Long id;
@@ -172,10 +178,20 @@ public class Presupuesto {
         this.creadoPor = creadoPor;
     }
 
+    /**
+     * Indica si el presupuesto esta en estado BORRADOR y por tanto admite cambios.
+     *
+     * @return {@code true} si el estado es BORRADOR
+     */
     public boolean esBorrador() {
         return "BORRADOR".equals(estado);
     }
 
+    /**
+     * Indica si el presupuesto fue aceptado por el paciente.
+     *
+     * @return {@code true} si el estado es ACEPTADO
+     */
     public boolean estaAceptado() {
         return "ACEPTADO".equals(estado);
     }

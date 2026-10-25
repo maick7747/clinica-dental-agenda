@@ -11,6 +11,14 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
+/**
+ * Servicio de negocio de pacientes: alta, edicion, busqueda e inactivacion con motivo.
+ * <p>
+ * Aplica las reglas de identificacion (DNI de 8 digitos, RF-04), genera el codigo de
+ * historia clinica HC-nnnnnn, deja el alta en estado ACTIVO y respeta la regla de no
+ * borrar: inactivar siempre exige un motivo. Depende de {@link PacienteDAO} para el
+ * acceso a datos y traduce los estados SQL de PostgreSQL a mensajes de negocio.
+ */
 public class PacienteService {
 
     private final PacienteDAO pacienteDAO;
@@ -19,6 +27,18 @@ public class PacienteService {
         this.pacienteDAO = pacienteDAO;
     }
 
+    /**
+     * Registra un paciente nuevo con estado ACTIVO.
+     * <p>
+     * Valida que el DNI tenga 8 digitos y que no este registrado, asigna el codigo de
+     * historia clinica correlativo (HC-nnnnnn), la fecha de apertura de hoy y persiste
+     * el registro. Un DNI duplicado en base de datos se informa como RF-04.
+     *
+     * @param paciente datos del paciente; se completan id, codigoHc, fechaApertura y estado
+     * @return el mismo paciente con identificador y codigo de historia asignados
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el paciente o su DNI son
+     *         invalidos, si el DNI ya existe o si falla la insercion
+     */
     public Paciente registrar(Paciente paciente) throws DentrixException {
         validarDni(paciente);
         if (pacienteDAO.buscarPorDni(paciente.getDni()).isPresent()) {
@@ -43,6 +63,18 @@ public class PacienteService {
         return paciente;
     }
 
+    /**
+     * Actualiza un paciente existente conservando los datos que no se envian.
+     * <p>
+     * Exige el identificador; si el DNI cambia verifica que no pertenezca a otro
+     * paciente. Los valores nulos de fecha de apertura, estado y usuario de registro se
+     * completan con los que ya estan guardados.
+     *
+     * @param paciente datos a guardar; el id es obligatorio
+     * @return el paciente actualizado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el id, si el paciente
+     *         no existe, si el DNI es invalido o duplicado, o si falla la actualizacion
+     */
     public Paciente editar(Paciente paciente) throws DentrixException {
         validarDni(paciente);
         if (paciente.getId() == null) {
@@ -75,10 +107,23 @@ public class PacienteService {
         return paciente;
     }
 
+    /**
+     * Lista todos los pacientes del sistema.
+     *
+     * @return pacientes ordenados por identificador; lista vacia si no hay registros
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<Paciente> listar() throws DentrixException {
         return pacienteDAO.listarTodos();
     }
 
+    /**
+     * Busca pacientes por texto libre en DNI, historia clinica, apellidos o nombres.
+     *
+     * @param texto criterio de busqueda; si es nulo o esta en blanco se listan todos
+     * @return pacientes que coinciden con el texto
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<Paciente> buscar(String texto) throws DentrixException {
         if (texto == null || texto.isBlank()) {
             return pacienteDAO.listarTodos();
@@ -86,15 +131,41 @@ public class PacienteService {
         return pacienteDAO.listarPorTexto(texto.trim());
     }
 
+    /**
+     * Obtiene un paciente por su identificador.
+     *
+     * @param id identificador del paciente
+     * @return el paciente encontrado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el paciente no existe o
+     *         si falla la consulta
+     */
     public Paciente buscarPorId(Integer id) throws DentrixException {
         return pacienteDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("Paciente no encontrado"));
     }
 
+    /**
+     * Busca un paciente por su DNI.
+     *
+     * @param dni documento de 8 digitos
+     * @return el paciente si existe; {@code Optional.empty()} en caso contrario
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public Optional<Paciente> buscarPorDni(String dni) throws DentrixException {
         return pacienteDAO.buscarPorDni(dni);
     }
 
+    /**
+     * Inactiva un paciente con motivo, sin borrar el registro.
+     * <p>
+     * Exige un motivo no vacio (R22); deja el estado INACTIVO y guarda el motivo y la
+     * fecha de anulacion. El paciente sigue consultable para conservar la evidencia.
+     *
+     * @param id identificador del paciente
+     * @param motivo razon de la inactivacion; obligatoria
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el motivo, si el
+     *         paciente no existe o si falla la actualizacion
+     */
     public void inactivar(Integer id, String motivo) throws DentrixException {
         if (motivo == null || motivo.isBlank()) {
             throw new DentrixException("R22: anular el paciente exige un motivo");
@@ -112,6 +183,13 @@ public class PacienteService {
         }
     }
 
+    /**
+     * Reactiva un paciente cambiando su estado a ACTIVO.
+     *
+     * @param id identificador del paciente
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el paciente no existe o
+     *         si falla la actualizacion
+     */
     public void reactivar(Integer id) throws DentrixException {
         try {
             Paciente paciente = buscarPorId(id);

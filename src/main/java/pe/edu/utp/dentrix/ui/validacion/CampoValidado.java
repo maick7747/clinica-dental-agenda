@@ -11,6 +11,14 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+/**
+ * Envoltorio de validacion para un control JavaFX (texto, combo o fecha).
+ * <p>
+ * Asocia un control con un mensaje de error y una cadena de reglas que
+ * devuelven texto de error o {@code null}. Escucha los cambios y el foco del
+ * control para pintar el estado invalido solo cuando el usuario ya interactuo.
+ * Forma parte de la capa de presentacion y no conoce la persistencia.
+ */
 public final class CampoValidado {
 
     public static final String ESTILO_ERROR = "campo-error";
@@ -56,10 +64,28 @@ public final class CampoValidado {
         }
     }
 
+    /**
+     * Crea un campo validado sobre un control de texto editable.
+     *
+     * @param campo control de entrada de texto
+     * @param mensaje etiqueta donde se mostrara el error; puede ser {@code null}
+     * @return campo validado asociado al control
+     */
     public static CampoValidado texto(TextInputControl campo, Label mensaje) {
         return new CampoValidado(campo, mensaje, campo::getText);
     }
 
+    /**
+     * Crea un campo validado sobre un combo box.
+     * <p>
+     * El valor evaluado es el {@code toString()} del elemento seleccionado, o
+     * {@code null} si no hay seleccion.
+     *
+     * @param campo combo box a validar
+     * @param mensaje etiqueta donde se mostrara el error; puede ser {@code null}
+     * @param <T> tipo de elemento del combo
+     * @return campo validado asociado al combo
+     */
     public static <T> CampoValidado combo(ComboBox<T> campo, Label mensaje) {
         return new CampoValidado(campo, mensaje, () -> {
             T valor = campo.getValue();
@@ -67,6 +93,16 @@ public final class CampoValidado {
         });
     }
 
+    /**
+     * Crea un campo validado sobre un selector de fecha.
+     * <p>
+     * El valor evaluado es la fecha seleccionada en formato ISO, o {@code null}
+     * si el selector esta vacio.
+     *
+     * @param campo selector de fecha a validar
+     * @param mensaje etiqueta donde se mostrara el error; puede ser {@code null}
+     * @return campo validado asociado al selector
+     */
     public static CampoValidado fecha(DatePicker campo, Label mensaje) {
         return new CampoValidado(campo, mensaje, () -> {
             var valor = campo.getValue();
@@ -74,16 +110,38 @@ public final class CampoValidado {
         });
     }
 
+    /**
+     * Agrega una regla de validacion al campo.
+     * <p>
+     * Las reglas se evaluan en orden de registro y se detiene en la primera que
+     * devuelva un mensaje. Permite encadenar varias reglas sobre el mismo control.
+     *
+     * @param regla funcion que recibe el valor y devuelve el error, o {@code null}
+     * @return este mismo campo, para encadenar llamadas
+     */
     public CampoValidado regla(Function<String, String> regla) {
         reglas.add(regla);
         return this;
     }
 
+    /**
+     * Fuerza la evaluacion de las reglas y pinta el resultado.
+     * <p>
+     * Marca el campo como ya interactuado, de modo que el error quede visible
+     * aunque el usuario no haya salido del control.
+     *
+     * @return {@code true} si el valor cumple todas las reglas
+     */
     public boolean esValido() {
         pedido = true;
         return evaluar() == null;
     }
 
+    /**
+     * Devuelve el control JavaFX asociado, por ejemplo para pedirle el foco.
+     *
+     * @return nodo que representa el control validado
+     */
     public Node control() {
         return control;
     }

@@ -58,6 +58,14 @@ import pe.edu.utp.dentrix.service.ReporteService;
 import pe.edu.utp.dentrix.service.TarifarioService;
 import pe.edu.utp.dentrix.service.UsuarioService;
 
+/**
+ * Contenedor raiz de dependencias y punto de composicion del sistema.
+ * <p>
+ * Construye una sola vez los DAO, servicios y la sesion del usuario, y los
+ * expone a los controladores JavaFX. Al ser singleton se evita instanciar
+ * implementaciones concretas en la interfaz, manteniendo el bajo acoplamiento
+ * entre las capas de presentacion, servicio y persistencia.
+ */
 public final class AppContext {
 
     private static AppContext instancia;
@@ -120,6 +128,14 @@ public final class AppContext {
         laboratorio = new LaboratorioService(laboratorioDAO, ejecucionDAO, presupuestoDAO);
     }
 
+    /**
+     * Devuelve la instancia unica del contexto, creandola en el primer uso.
+     * <p>
+     * La creacion es perezosa y no esta sincronizada: debe invocarse desde el
+     * hilo de JavaFX durante el arranque de la aplicacion.
+     *
+     * @return instancia compartida de {@code AppContext}
+     */
     public static AppContext get() {
         if (instancia == null) {
             instancia = new AppContext();
@@ -127,70 +143,155 @@ public final class AppContext {
         return instancia;
     }
 
+    /**
+     * Servicio de autenticacion de usuarios y roles.
+     *
+     * @return servicio de autenticacion
+     */
     public AutenticacionService autenticacion() {
         return autenticacion;
     }
 
+    /**
+     * Servicio de catalogos maestros (tratamientos, diagnosticos, consultorios y configuracion).
+     *
+     * @return servicio de catalogos
+     */
     public CatalogoService catalogo() {
         return catalogo;
     }
 
+    /**
+     * Servicio de gestion de pacientes.
+     *
+     * @return servicio de pacientes
+     */
     public PacienteService pacientes() {
         return pacientes;
     }
 
+    /**
+     * Servicio de agenda de citas y disponibilidad de consultorios.
+     *
+     * @return servicio de agenda
+     */
     public AgendaService agenda() {
         return agenda;
     }
 
+    /**
+     * Servicio de ficha clinica, diagnostico y hallazgos dentales.
+     *
+     * @return servicio de fichas clinicas
+     */
     public FichaClinicaService fichas() {
         return fichas;
     }
 
+    /**
+     * Servicio de caja: pagos, comprobantes, imputaciones y cierres.
+     *
+     * @return servicio de caja
+     */
     public CajaService caja() {
         return caja;
     }
 
+    /**
+     * Servicio de reportes y exportaciones.
+     *
+     * @return servicio de reportes
+     */
     public ReporteService reportes() {
         return reportes;
     }
 
+    /**
+     * Servicio de administracion de usuarios y roles.
+     *
+     * @return servicio de gestion de usuarios
+     */
     public UsuarioService gestionUsuarios() {
         return usuariosService;
     }
 
+    /**
+     * Servicio de respaldo y restauracion de la base de datos.
+     *
+     * @return servicio de respaldos
+     */
     public BackupService respaldos() {
         return respaldos;
     }
 
+    /**
+     * Servicio del tarifario con vigencia de precios.
+     *
+     * @return servicio de tarifario
+     */
     public TarifarioService tarifario() {
         return tarifarios;
     }
 
+    /**
+     * Servicio de presupuestos, aceptacion y consentimiento.
+     *
+     * @return servicio de presupuestos
+     */
     public PresupuestoService presupuestos() {
         return presupuestos;
     }
 
+    /**
+     * Servicio de enmiendas de presupuestos ya aceptados.
+     *
+     * @return servicio de enmiendas
+     */
     public EnmiendaService enmiendas() {
         return enmiendas;
     }
 
+    /**
+     * Servicio de ejecucion de tratamientos y sesiones clinicas.
+     *
+     * @return servicio de ejecucion
+     */
     public EjecucionService ejecucion() {
         return ejecucion;
     }
 
+    /**
+     * Servicio de trabajos de laboratorio asociados a la ejecucion.
+     *
+     * @return servicio de laboratorio
+     */
     public LaboratorioService laboratorio() {
         return laboratorio;
     }
 
+    /**
+     * Sesion del usuario autenticado, con su rol activo.
+     *
+     * @return sesion actual
+     */
     public SesionActual sesion() {
         return sesion;
     }
 
+    /**
+     * DAO de usuarios, expuesto para tareas de soporte y diagnostico.
+     *
+     * @return DAO de usuarios
+     */
     public UsuarioDAO usuarios() {
         return usuarioDAO;
     }
 
+    /**
+     * DAO de roles, expuesto para tareas de soporte y diagnostico.
+     *
+     * @return DAO de roles
+     */
     public RolDAO roles() {
         return rolDAO;
     }

@@ -22,6 +22,14 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Servicio de ejecucion (P4): sesiones del item, evolucion firmada, control post, cierre
+ * del plan y consultas de seguimiento.
+ * <p>
+ * Solo ejecuta items ACEPTADO o EN_EJECUCION con consentimiento firmado si se exige (R7);
+ * lo firmado se enmienda o anula con motivo (R9, R22). Depende de los DAO de ejecucion,
+ * presupuesto y ficha clinica.
+ */
 public class EjecucionService {
 
     private static final Set<String> ESTADOS_EJECUTABLES = Set.of("ACEPTADO", "EN_EJECUCION");
@@ -46,6 +54,17 @@ public class EjecucionService {
         this.fichaClinicaDAO = fichaClinicaDAO;
     }
 
+    /**
+     * Lista los items del presupuesto que ya se pueden ejecutar.
+     * <p>
+     * Incluye los items ACEPTADO o EN_EJECUCION y excluye los que exigen consentimiento
+     * cuando aun no lo tienen firmado. Se ordenan por fase, prioridad, secuencia e id.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return items ejecutables en orden clinico
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el presupuesto o si
+     *         falla la consulta
+     */
     public List<PresupuestoItem> itemsEjecutables(Long presupuestoId) throws DentrixException {
         if (presupuestoId == null) {
             throw new DentrixException("El presupuesto es obligatorio para listar sus items ejecutables");
@@ -65,6 +84,24 @@ public class EjecucionService {
         return ejecutables;
     }
 
+    /**
+     * Abre una sesion BORRADOR para un item del presupuesto.
+     * <p>
+     * Si ya existe una sesion BORRADOR del item se devuelve esa en lugar de crear otra. El
+     * numero de sesion sigue al mayor registrado; la pieza tomada del item se usa cuando no
+     * se indica otra y la fecha es el momento actual. Exige consentimiento firmado si el
+     * item lo requiere (R7).
+     *
+     * @param presupuestoItemId item a ejecutar
+     * @param procedimiento descripcion del procedimiento realizado
+     * @param piezaFdi pieza intervenida; nula toma la del item
+     * @param superficies superficies tratadas; puede ser nula
+     * @param profesionalId profesional que ejecuta
+     * @return la sesion abierta, existente o nueva
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato obligatorio,
+     *         si el item no existe, no esta en estado ejecutable o no tiene consentimiento
+     *         firmado, o si falla la insercion
+     */
     public EjecucionItem abrirSesion(Long presupuestoItemId, String procedimiento, Integer piezaFdi,
                                      String superficies, Integer profesionalId) throws DentrixException {
         if (presupuestoItemId == null) {
@@ -119,6 +156,21 @@ public class EjecucionService {
         return buscarEjecucion(id);
     }
 
+    /**
+     * Firma la sesion con su evolucion clinica.
+     * <p>
+     * Solo se firma una sesion BORRADOR; la evolucion se guarda FIRMADA con el texto, el
+     * profesional, la fecha y un hash de firma simulada. El item pasa a EJECUTADO por
+     * efecto del trigger de base de datos.
+     *
+     * @param ejecucionId sesion a firmar
+     * @param texto texto de la evolucion
+     * @param profesionalId profesional que firma
+     * @return la evolucion firmada, releida de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la sesion o el texto,
+     *         si la sesion no esta BORRADOR, si la ficha del item no existe o si falla la
+     *         insercion
+     */
     public Evolucion firmarSesion(Long ejecucionId, String texto, Integer profesionalId)
             throws DentrixException {
         if (ejecucionId == null) {
@@ -160,6 +212,21 @@ public class EjecucionService {
                         "No se pudo releer la evolucion firmada de la sesion " + ejecucionId));
     }
 
+    /**
+     * Enmienda una evolucion firmada creando una fila nueva.
+     * <p>
+     * No se modifica la evolucion original: se inserta otra FIRMADA con el mismo item y
+     * ficha, la referencia {@code enmiendaDe} y el motivo, conservando la trazabilidad
+     * (R9).
+     *
+     * @param evolucionId evolucion original a enmendar
+     * @param texto texto corregido
+     * @param motivo razon de la enmienda; obligatoria
+     * @param profesionalId profesional que enmienda
+     * @return la enmienda registrada, releida de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato obligatorio,
+     *         si la evolucion no existe, si no esta FIRMADA o si falla la insercion
+     */
     public Evolucion enmendarEvolucion(Long evolucionId, String texto, String motivo,
                                        Integer profesionalId) throws DentrixException {
         if (evolucionId == null) {
@@ -205,6 +272,18 @@ public class EjecucionService {
                         "No se pudo releer la enmienda registrada: " + id));
     }
 
+    /**
+     * Anula una sesion firmada con motivo, sin borrarla.
+     * <p>
+     * Una sesion BORRADOR se descarta, no se anula. No se anula una sesion cuyo item ya
+     * tiene el control post realizado.
+     *
+     * @param ejecucionId sesion a anular
+     * @param motivo razon de la anulacion; obligatoria
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la sesion o el motivo,
+     *         si la sesion esta BORRADOR o no esta FIRMADA, si el item esta CONTROLADO o
+     *         si no pudo anularse
+     */
     public void anularSesion(Long ejecucionId, String motivo) throws DentrixException {
         if (ejecucionId == null) {
             throw new DentrixException("La sesion a anular es obligatoria");
@@ -236,6 +315,20 @@ public class EjecucionService {
         }
     }
 
+    /**
+     * Programa el control post de un item EJECUTADO.
+     * <p>
+     * La fecha no puede ser anterior a hoy y solo puede existir un control PENDIENTE por
+     * item.
+     *
+     * @param presupuestoItemId item ejecutado
+     * @param fecha fecha programada del control
+     * @param usuarioId profesional o usuario que programa
+     * @return el control PENDIENTE creado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato, si la fecha
+     *         es pasada, si el item no existe o no esta EJECUTADO, si ya hay un control
+     *         PENDIENTE o si falla la insercion
+     */
     public ControlPost programarControl(Long presupuestoItemId, LocalDate fecha, Integer usuarioId)
             throws DentrixException {
         if (presupuestoItemId == null) {
@@ -276,6 +369,19 @@ public class EjecucionService {
                         "No se pudo releer el control programado del item " + presupuestoItemId));
     }
 
+    /**
+     * Registra la realizacion de un control post PENDIENTE.
+     * <p>
+     * Guarda fecha, hallazgo y profesional; al quedar REALIZADO el item pasa a CONTROLADO
+     * por efecto del trigger de base de datos.
+     *
+     * @param controlId control a realizar
+     * @param fecha fecha en que se realizo
+     * @param hallazgo hallazgo del control
+     * @param profesionalId profesional que lo realiza
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato o si el
+     *         control no existe o ya no esta PENDIENTE
+     */
     public void realizarControl(Long controlId, LocalDate fecha, String hallazgo, Integer profesionalId)
             throws DentrixException {
         if (controlId == null) {
@@ -300,6 +406,23 @@ public class EjecucionService {
         }
     }
 
+    /**
+     * Cierra el plan de tratamiento con un estado final.
+     * <p>
+     * El estado debe ser TERMINADO, ABANDONADO o DERIVADO y el motivo es obligatorio. Un
+     * cierre TERMINADO exige fecha de recall y la base de datos rechaza cerrar con items
+     * sin resolver (R17).
+     *
+     * @param presupuestoId presupuesto o plan a cerrar
+     * @param estado estado de cierre
+     * @param motivo razon del cierre; obligatoria
+     * @param fechaRecall fecha del recall; obligatoria si el cierre es TERMINADO
+     * @param usuarioId usuario que cierra el plan
+     * @return el cierre registrado, releido de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato, si el estado
+     *         no es valido, si el presupuesto no existe, si quedan items sin cerrar o si
+     *         falla la insercion
+     */
     public CierrePlan cerrarPlan(Long presupuestoId, String estado, String motivo,
                                  LocalDate fechaRecall, Integer usuarioId) throws DentrixException {
         if (presupuestoId == null) {
@@ -337,6 +460,14 @@ public class EjecucionService {
                         "No se pudo releer el cierre del plan " + presupuestoId));
     }
 
+    /**
+     * Lista las sesiones registradas de un item, incluidas las anuladas.
+     *
+     * @param presupuestoItemId identificador del item
+     * @return sesiones del item
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el item o si falla la
+     *         consulta
+     */
     public List<EjecucionItem> sesiones(Long presupuestoItemId) throws DentrixException {
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para listar sus sesiones");
@@ -344,6 +475,14 @@ public class EjecucionService {
         return ejecucionDAO.listarEjecuciones(presupuestoItemId);
     }
 
+    /**
+     * Consulta la evolucion firmada de una sesion.
+     *
+     * @param ejecucionId identificador de la sesion
+     * @return la evolucion si existe; {@code Optional.empty()} en caso contrario
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la sesion o si falla
+     *         la consulta
+     */
     public Optional<Evolucion> evolucionDeSesion(Long ejecucionId) throws DentrixException {
         if (ejecucionId == null) {
             throw new DentrixException("La sesion es obligatoria para consultar su evolucion");
@@ -351,6 +490,14 @@ public class EjecucionService {
         return ejecucionDAO.evolucionDeSesion(ejecucionId);
     }
 
+    /**
+     * Lista las evoluciones de una ficha clinica, incluidas las enmiendas.
+     *
+     * @param fichaId identificador de la ficha
+     * @return evoluciones registradas en la ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la ficha o si falla
+     *         la consulta
+     */
     public List<Evolucion> evolucionesDeFicha(Long fichaId) throws DentrixException {
         if (fichaId == null) {
             throw new DentrixException("La ficha es obligatoria para consultar sus evoluciones");
@@ -358,6 +505,14 @@ public class EjecucionService {
         return ejecucionDAO.listarEvoluciones(fichaId);
     }
 
+    /**
+     * Lista los controles post programados para un item.
+     *
+     * @param presupuestoItemId identificador del item
+     * @return controles del item en cualquier estado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el item o si falla la
+     *         consulta
+     */
     public List<ControlPost> controles(Long presupuestoItemId) throws DentrixException {
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para listar sus controles");
@@ -365,6 +520,14 @@ public class EjecucionService {
         return ejecucionDAO.listarControles(presupuestoItemId);
     }
 
+    /**
+     * Consulta el cierre registrado de un plan.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return el cierre si existe; {@code Optional.empty()} en caso contrario
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el presupuesto o si
+     *         falla la consulta
+     */
     public Optional<CierrePlan> cierre(Long presupuestoId) throws DentrixException {
         if (presupuestoId == null) {
             throw new DentrixException("El presupuesto es obligatorio para consultar su cierre");
@@ -372,6 +535,15 @@ public class EjecucionService {
         return ejecucionDAO.buscarCierre(presupuestoId);
     }
 
+    /**
+     * Descarta una sesion BORRADOR eliminando su registro.
+     * <p>
+     * Una sesion ya firmada no se descarta: se anula con motivo.
+     *
+     * @param ejecucionId sesion a descartar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la sesion, si no esta
+     *         BORRADOR o si no pudo eliminarse
+     */
     public void descartarSesion(Long ejecucionId) throws DentrixException {
         if (ejecucionId == null) {
             throw new DentrixException("La sesion a descartar es obligatoria");

@@ -26,6 +26,14 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Servicio de presupuestos (P3): versionado, items, descuento, presentacion, aceptacion,
+ * rechazo, consentimientos y descarte.
+ * <p>
+ * Solo se edita en BORRADOR; presentado se versiona (R22); el descuento exige autorizador
+ * ADMINISTRADOR; el consentimiento exige presupuesto ACEPTADO (R7). Depende de los DAO de
+ * presupuesto, ficha, tratamiento, usuario y rol, y del tarifario.
+ */
 public class PresupuestoService {
 
     private static final Set<String> FASES = Set.of(
@@ -52,6 +60,20 @@ public class PresupuestoService {
         this.rolDAO = rolDAO;
     }
 
+    /**
+     * Crea un presupuesto BORRADOR a partir de una ficha clinica.
+     * <p>
+     * Calcula la version siguiente de la ficha, fija moneda PEN, vigencia de 15 dias y
+     * montos en cero. Si la ficha ya tiene un presupuesto BORRADOR o PRESENTADO vigente,
+     * se rechaza para no duplicar documentos.
+     *
+     * @param fichaId ficha de origen
+     * @param usuarioId usuario que crea el presupuesto
+     * @return el presupuesto creado, releido de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la ficha o el
+     *         usuario, si la ficha no existe, si ya hay un presupuesto vigente o si falla
+     *         la insercion
+     */
     public Presupuesto crearDesdeFicha(Long fichaId, Integer usuarioId) throws DentrixException {
         if (fichaId == null) {
             throw new DentrixException("La ficha clinica es obligatoria para crear el presupuesto");
@@ -95,6 +117,20 @@ public class PresupuestoService {
         return buscar(id);
     }
 
+    /**
+     * Agrega un item a un presupuesto BORRADOR.
+     * <p>
+     * El tratamiento debe existir y estar ACTIVO; valida pieza FDI, cantidad, prioridad
+     * de 1 a 6, secuencia, sesiones y fase. Toma el precio vigente del tarifario, lo
+     * congela, deja el item PROPUESTO y sin enmienda.
+     *
+     * @param presupuestoId presupuesto destino
+     * @param item item a agregar con tratamiento y pieza
+     * @return el item guardado, releido de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         BORRADOR, si falta un dato, si el tratamiento no esta ACTIVO, si la pieza,
+     *         cantidad, prioridad, secuencia o fase son invalidos, o si falla la insercion
+     */
     public PresupuestoItem agregarItem(Long presupuestoId, PresupuestoItem item) throws DentrixException {
         Presupuesto presupuesto = buscar(presupuestoId);
         if (!presupuesto.esBorrador()) {
@@ -161,6 +197,18 @@ public class PresupuestoService {
                         "No se pudo releer el item registrado: " + item.getId()));
     }
 
+    /**
+     * Quita un item de un presupuesto BORRADOR.
+     * <p>
+     * Verifica que el presupuesto siga en BORRADOR y que el item pertenezca a el antes de
+     * eliminar el detalle.
+     *
+     * @param presupuestoId presupuesto de origen
+     * @param itemId item a quitar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         BORRADOR, si el item no existe, si no pertenece al presupuesto o si no pudo
+     *         quitarse
+     */
     public void quitarItem(Long presupuestoId, Long itemId) throws DentrixException {
         Presupuesto presupuesto = buscar(presupuestoId);
         if (!presupuesto.esBorrador()) {
@@ -181,6 +229,22 @@ public class PresupuestoService {
         }
     }
 
+    /**
+     * Aplica un descuento a un presupuesto BORRADOR.
+     * <p>
+     * El monto no puede ser negativo ni superar el subtotal. Un descuento mayor a cero
+     * exige motivo y un autorizador con rol ADMINISTRADOR; el descuento en cero limpia
+     * ambos datos.
+     *
+     * @param presupuestoId presupuesto a modificar
+     * @param descuento monto del descuento en soles
+     * @param motivo razon del descuento; obligatoria si el monto es mayor a cero
+     * @param autorizadorId usuario administrador que autoriza; obligatorio si el monto es
+     *        mayor a cero
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         BORRADOR, si el descuento es nulo, negativo o supera el subtotal, si falta
+     *         el motivo o el autorizador, o si el autorizador no es ADMINISTRADOR
+     */
     public void aplicarDescuento(Long presupuestoId, BigDecimal descuento, String motivo,
                                  Integer autorizadorId) throws DentrixException {
         Presupuesto presupuesto = buscar(presupuestoId);
@@ -227,6 +291,15 @@ public class PresupuestoService {
         }
     }
 
+    /**
+     * Presenta el presupuesto al paciente pasandolo de BORRADOR a PRESENTADO.
+     * <p>
+     * Exige al menos un item; a partir de este estado el presupuesto deja de ser editable.
+     *
+     * @param presupuestoId presupuesto a presentar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         BORRADOR, si no tiene items o si no pudo presentarse
+     */
     public void presentar(Long presupuestoId) throws DentrixException {
         Presupuesto presupuesto = buscar(presupuestoId);
         if (!presupuesto.esBorrador()) {
@@ -245,6 +318,26 @@ public class PresupuestoService {
         }
     }
 
+    /**
+     * Registra la aceptacion total o parcial de un presupuesto PRESENTADO.
+     * <p>
+     * Solo se aceptan items PROPUESTO del mismo presupuesto; los no incluidos quedan
+     * DIFERIDOS. Guarda la firma simulada del paciente, tutor o pagador junto con las
+     * alternativas y riesgos informados y los congela en la aceptacion.
+     *
+     * @param presupuestoId presupuesto a aceptar
+     * @param itemIds items que el paciente acepta; al menos uno
+     * @param firmanteNombre nombre del firmante
+     * @param firmanteDocumento documento del firmante
+     * @param rolFirmante rol PACIENTE, TUTOR o PAGADOR
+     * @param alternativas alternativas ofrecidas; puede ser nulo
+     * @param riesgos riesgos informados; puede ser nulo
+     * @param registradoPor usuario que registra la aceptacion
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         PRESENTADO, si faltan items, firmante, documento o usuario, si el rol no es
+     *         valido, si un item no pertenece o ya no esta PROPUESTO, o si falla el
+     *         registro
+     */
     public void aceptar(Long presupuestoId, List<Long> itemIds, String firmanteNombre,
                         String firmanteDocumento, String rolFirmante, String alternativas,
                         String riesgos, Integer registradoPor) throws DentrixException {
@@ -316,6 +409,17 @@ public class PresupuestoService {
         }
     }
 
+    /**
+     * Rechaza un presupuesto PRESENTADO con motivo.
+     * <p>
+     * El motivo es obligatorio y queda guardado en la cabecera como evidencia; el
+     * presupuesto no se borra (R22).
+     *
+     * @param presupuestoId presupuesto a rechazar
+     * @param motivo razon del rechazo; obligatoria
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         PRESENTADO, si falta el motivo o si falla el registro
+     */
     public void rechazar(Long presupuestoId, String motivo) throws DentrixException {
         Presupuesto presupuesto = buscar(presupuestoId);
         if (!"PRESENTADO".equals(presupuesto.getEstado())) {
@@ -332,6 +436,28 @@ public class PresupuestoService {
         }
     }
 
+    /**
+     * Firma el consentimiento informado de uno o varios items del presupuesto.
+     * <p>
+     * Cada item debe pertenecer a un presupuesto ACEPTADO, no estar ANULADO ni RECHAZADO y
+     * no tener aun consentimiento firmado (R7, R12). Se genera un unico hash de firma
+     * simulada compartido por todos los consentimientos del lote.
+     *
+     * @param itemIds items cubiertos por el consentimiento
+     * @param procedimiento procedimiento a realizar
+     * @param riesgos riesgos informados
+     * @param alternativas alternativas ofrecidas
+     * @param firmanteNombre nombre del firmante
+     * @param documento documento del firmante
+     * @param rol rol PACIENTE, TUTOR o PAGADOR
+     * @param vinculo vinculo del representante; puede ser nulo
+     * @param profesionalId profesional que informa el consentimiento
+     * @return los consentimientos firmados
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato obligatorio,
+     *         si el rol no es valido, si un item no existe, si su presupuesto no esta
+     *         ACEPTADO, si el item esta anulado o rechazado, si ya tiene consentimiento o
+     *         si falla la insercion
+     */
     public List<Consentimiento> firmarConsentimiento(List<Long> itemIds, String procedimiento,
                                                      String riesgos, String alternativas,
                                                      String firmanteNombre, String documento,
@@ -409,6 +535,14 @@ public class PresupuestoService {
         return firmados;
     }
 
+    /**
+     * Obtiene un presupuesto por su identificador.
+     *
+     * @param id identificador del presupuesto
+     * @return el presupuesto encontrado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el id es nulo, si el
+     *         presupuesto no existe o si falla la consulta
+     */
     public Presupuesto buscar(Long id) throws DentrixException {
         if (id == null) {
             throw new DentrixException("El identificador del presupuesto es obligatorio");
@@ -417,11 +551,30 @@ public class PresupuestoService {
                 .orElseThrow(() -> new DentrixException("Presupuesto no encontrado: " + id));
     }
 
+    /**
+     * Lista todos los items del presupuesto en cualquier estado.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return items del presupuesto
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no existe o
+     *         si falla la consulta
+     */
     public List<PresupuestoItem> items(Long presupuestoId) throws DentrixException {
         buscar(presupuestoId);
         return presupuestoDAO.listarItems(presupuestoId);
     }
 
+    /**
+     * Lista los items cobrables del presupuesto.
+     * <p>
+     * Incluye los items ACEPTADO, EN_EJECUCION, EJECUTADO o CONTROLADO que todavia no
+     * fueron facturados.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return items aptos para emitir un comprobante
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no existe o
+     *         si falla la consulta
+     */
     public List<PresupuestoItem> itemsCobrables(Long presupuestoId) throws DentrixException {
         List<PresupuestoItem> cobrables = new ArrayList<>();
         for (PresupuestoItem item : items(presupuestoId)) {
@@ -436,6 +589,14 @@ public class PresupuestoService {
         return cobrables;
     }
 
+    /**
+     * Lista los presupuestos de un paciente en todas sus versiones y estados.
+     *
+     * @param pacienteId identificador del paciente
+     * @return presupuestos del paciente
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el paciente o si
+     *         falla la consulta
+     */
     public List<Presupuesto> listarPorPaciente(Integer pacienteId) throws DentrixException {
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio para listar presupuestos");
@@ -443,6 +604,17 @@ public class PresupuestoService {
         return presupuestoDAO.listarPorPaciente(pacienteId);
     }
 
+    /**
+     * Lista los presupuestos de un estado concreto.
+     * <p>
+     * El estado se normaliza a mayusculas antes de consultar.
+     *
+     * @param estado estado del presupuesto: BORRADOR, PRESENTADO, ACEPTADO, RECHAZADO,
+     *        VENCIDO o REEMPLAZADO
+     * @return presupuestos en ese estado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el estado o si falla
+     *         la consulta
+     */
     public List<Presupuesto> listarPorEstado(String estado) throws DentrixException {
         if (estado == null || estado.isBlank()) {
             throw new DentrixException("El estado del presupuesto es obligatorio");
@@ -450,6 +622,14 @@ public class PresupuestoService {
         return presupuestoDAO.listarPorEstado(estado.trim().toUpperCase(Locale.ROOT));
     }
 
+    /**
+     * Lista los presupuestos mas recientes.
+     *
+     * @param limite cantidad maxima de registros; al menos 1
+     * @return presupuestos recientes, del mas nuevo al mas antiguo segun el DAO
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el limite es menor a 1 o
+     *         si falla la consulta
+     */
     public List<Presupuesto> listarRecientes(int limite) throws DentrixException {
         if (limite < 1) {
             throw new DentrixException("El limite de presupuestos recientes debe ser al menos 1");
@@ -457,21 +637,55 @@ public class PresupuestoService {
         return presupuestoDAO.listarRecientes(limite);
     }
 
+    /**
+     * Calcula el total de los items aceptados del presupuesto.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return suma de los items aceptados
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no existe o
+     *         si falla la consulta
+     */
     public BigDecimal totalAceptado(Long presupuestoId) throws DentrixException {
         buscar(presupuestoId);
         return presupuestoDAO.totalAceptado(presupuestoId);
     }
 
+    /**
+     * Recupera la aceptacion firmada del presupuesto.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return la aceptacion si existe; {@code Optional.empty()} en caso contrario
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no existe o
+     *         si falla la consulta
+     */
     public Optional<Aceptacion> aceptacion(Long presupuestoId) throws DentrixException {
         buscar(presupuestoId);
         return presupuestoDAO.buscarAceptacion(presupuestoId);
     }
 
+    /**
+     * Lista los consentimientos informados del presupuesto.
+     *
+     * @param presupuestoId identificador del presupuesto
+     * @return consentimientos vinculados a los items del presupuesto
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no existe o
+     *         si falla la consulta
+     */
     public List<Consentimiento> consentimientos(Long presupuestoId) throws DentrixException {
         buscar(presupuestoId);
         return presupuestoDAO.listarConsentimientos(presupuestoId);
     }
 
+    /**
+     * Descarta un presupuesto BORRADOR o PRESENTADO, eliminando el documento.
+     * <p>
+     * Cualquier otro estado se conserva como evidencia y no admite descarte (R22): un
+     * presupuesto aceptado solo se versiona o se enmienda.
+     *
+     * @param presupuestoId presupuesto a descartar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el presupuesto no esta
+     *         BORRADOR ni PRESENTADO, o si no pudo descartarse
+     */
     public void descartar(Long presupuestoId) throws DentrixException {
         Presupuesto presupuesto = buscar(presupuestoId);
         if (!"BORRADOR".equals(presupuesto.getEstado()) && !"PRESENTADO".equals(presupuesto.getEstado())) {

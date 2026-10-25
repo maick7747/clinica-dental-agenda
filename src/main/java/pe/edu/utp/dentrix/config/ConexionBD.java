@@ -9,6 +9,14 @@ import pe.edu.utp.dentrix.excepcion.DentrixException;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * Fuente unica de conexiones JDBC a PostgreSQL mediante un pool HikariCP.
+ * <p>
+ * Encapsula la configuracion de la base (host, puerto, esquema y credenciales),
+ * crea el pool de forma perezosa y lo cierra al apagar la aplicacion. Los DAO
+ * piden conexiones a traves de {@link #abrir()} en lugar de abrir sockets propios,
+ * de modo que el resto del sistema depende de esta unica infraestructura.
+ */
 public final class ConexionBD {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConexionBD.class);
@@ -20,6 +28,16 @@ public final class ConexionBD {
     private ConexionBD() {
     }
 
+    /**
+     * Obtiene una conexion del pool, creandolo si aun no existe.
+     * <p>
+     * La conexion devuelta debe cerrarse por el llamador (o usarse en
+     * try-with-resources) para devolverla al pool. No abre transacciones:
+     * el manejo de commit y rollback es responsabilidad de la capa DAO.
+     *
+     * @return conexion JDBC activa contra la base dentrix
+     * @throws DentrixException si no se puede crear el pool o tomar una conexion
+     */
     public static Connection abrir() throws DentrixException {
         try {
             return pool().getConnection();
@@ -29,6 +47,12 @@ public final class ConexionBD {
         }
     }
 
+    /**
+     * Cierra el pool de conexiones y lo deja en null.
+     * <p>
+     * Es idempotente: si el pool ya estaba cerrado o no fue creado, no hace nada.
+     * Se invoca al detener la aplicacion y desde el shutdown hook del runtime.
+     */
     public static synchronized void cerrar() {
         if (pool != null && !pool.isClosed()) {
             pool.close();
