@@ -58,6 +58,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#campo(java.lang.String)" tabindex="0">campo(String)</a></li>
+<li><a href="#fila(java.util.List)" tabindex="0">fila(List)</a></li>
+<li><a href="#campos(java.lang.String)" tabindex="0">campos(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -100,6 +102,16 @@ separador, comillas o saltos de linea, y duplica las comillas internas.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Escapa un valor para que pueda insertarse como campo CSV.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#campos(java.lang.String)" class="member-name-link">campos</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;linea)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Parte una linea CSV en sus campos.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#fila(java.util.List)" class="member-name-link">fila</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;campos)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Une los campos de una fila separados por ';'.</div>
+</div>
 </div>
 </div>
 </div>
@@ -132,6 +144,44 @@ comillas internas.</div>
 <dd><code>texto</code> - valor original</dd>
 <dt>Returns:</dt>
 <dd>valor listo para escribir en el archivo CSV</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="fila(java.util.List)">
+<h3>fila</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">fila</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;campos)</span></div>
+<div class="block">Une los campos de una fila separados por ';'.
+<p>
+Cada campo se escapa con <a href="#campo(java.lang.String)"><code>campo(String)</code></a> antes de unirlo, de modo
+que el resultado puede escribirse directamente en el archivo CSV.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>campos</code> - valores de la fila</dd>
+<dt>Returns:</dt>
+<dd>linea CSV con los campos unidos por ';', o cadena vacia si la
+        lista es nula o vacia</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="campos(java.lang.String)">
+<h3>campos</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">campos</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;linea)</span></div>
+<div class="block">Parte una linea CSV en sus campos.
+<p>
+Respeta las comillas: el ';' dentro de comillas no separa campos. Los
+campos devueltos no incluyen las comillas externas y se conservan los
+huecos vacios.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>linea</code> - linea CSV original</dd>
+<dt>Returns:</dt>
+<dd>lista de campos sin las comillas externas</dd>
 </dl>
 </div>
 </section>
