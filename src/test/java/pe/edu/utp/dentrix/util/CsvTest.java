@@ -36,4 +36,26 @@ class CsvTest {
     void saltoDeLineaSeEncomilla() {
         assertEquals("\"linea1\nlinea2\"", Csv.campo("linea1\nlinea2"));
     }
+
+    @Test
+    @DisplayName("fila une los campos con punto y coma y los escapa")
+    void filaUneConPuntoYComaYEscapa() {
+        assertEquals("Ana;Perez", Csv.fila(java.util.List.of("Ana", "Perez")));
+        assertEquals("\"Gomez; Ana\";12", Csv.fila(java.util.List.of("Gomez; Ana", "12")));
+    }
+
+    @Test
+    @DisplayName("campos respeta las comillas al partir la linea")
+    void camposRespetaLasComillas() {
+        assertEquals(java.util.List.of("Ana", "Gomez; Ana", "12"), Csv.campos("Ana;\"Gomez; Ana\";12"));
+        assertEquals(java.util.List.of("dijo \"hola\"", "7"), Csv.campos("\"dijo \"\"hola\"\"\";7"));
+    }
+
+    @Test
+    @DisplayName("un campo vacio conserva el hueco")
+    void campoVacioConservaElHueco() {
+        assertEquals(java.util.List.of("a", "", "c"), Csv.campos("a;;c"));
+        assertEquals(3, Csv.campos(";;").size());
+        assertEquals("", Csv.campos(";;").get(1));
+    }
 }
