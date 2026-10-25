@@ -1,6 +1,10 @@
 package pe.edu.utp.dentrix.util;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import com.google.common.base.Joiner;
+import com.google.common.base.Splitter;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -14,6 +18,9 @@ import org.apache.commons.lang3.StringUtils;
 public final class Csv {
 
     private static final char SEPARADOR = ';';
+
+    private static final Splitter PARTIDOR =
+            Splitter.onPattern(";(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
 
     private Csv() {
     }
@@ -49,7 +56,14 @@ public final class Csv {
      *         lista es nula o vacia
      */
     public static String fila(List<String> campos) {
-        throw new UnsupportedOperationException("fila aun no implementada");
+        if (campos == null || campos.isEmpty()) {
+            return "";
+        }
+        List<String> escapados = new ArrayList<>();
+        for (String valor : campos) {
+            escapados.add(campo(valor));
+        }
+        return Joiner.on(SEPARADOR).join(escapados);
     }
 
     /**
@@ -63,6 +77,19 @@ public final class Csv {
      * @return lista de campos sin las comillas externas
      */
     public static List<String> campos(String linea) {
-        throw new UnsupportedOperationException("campos aun no implementada");
+        if (StringUtils.isEmpty(linea)) {
+            return List.of();
+        }
+        List<String> resultado = new ArrayList<>();
+        for (String parte : PARTIDOR.split(linea)) {
+            String valor = parte;
+            if (valor.length() >= 2 && StringUtils.startsWith(valor, "\"")
+                    && StringUtils.endsWith(valor, "\"")) {
+                valor = StringUtils.substring(valor, 1, valor.length() - 1);
+                valor = StringUtils.replace(valor, "\"\"", "\"");
+            }
+            resultado.add(valor);
+        }
+        return resultado;
     }
 }
