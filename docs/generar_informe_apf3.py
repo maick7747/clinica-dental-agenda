@@ -49,7 +49,7 @@ FIGURAS = {
     "der_clinico": ("diagramas", "10_der_clinico.png"),
     "der_cobranza": ("diagramas", "11_der_cobranza.png"),
     "lean_canvas": ("imagenes", "LeanCanvas_Dentrix.png"),
-    "bpmn": ("diagramas", "12_bpmn_cobro.png"),
+    "bpmn": ("diagramas", "12_bpmn_p1_p5.png"),
     "gantt": ("imagenes", "Project_imgen.png"),
     "app_m2": ("capturas", "M2_panel_control.png"),
     "app_m3": ("capturas", "M3_sala_espera.png"),
