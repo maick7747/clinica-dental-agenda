@@ -1,0 +1,12 @@
+pe.edu.utp.dentrix
+pe.edu.utp.dentrix.config
+pe.edu.utp.dentrix.controller
+pe.edu.utp.dentrix.dao
+pe.edu.utp.dentrix.dao.impl
+pe.edu.utp.dentrix.dto
+pe.edu.utp.dentrix.excepcion
+pe.edu.utp.dentrix.model
+pe.edu.utp.dentrix.service
+pe.edu.utp.dentrix.ui
+pe.edu.utp.dentrix.ui.validacion
+pe.edu.utp.dentrix.util

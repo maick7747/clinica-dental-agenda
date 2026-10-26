@@ -22,6 +22,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Servicio de ficha clinica (procesos P3 y P4): contenido, diagnosticos CIE-10,
+ * odontograma, plan de tratamiento y derivacion a caja.
+ * <p>
+ * Exige un diagnostico principal unico corregido con motivo (RF-06), valida piezas FDI y
+ * solo permite cobrar con derivacion ACEPTADA (RF-07). Depende de los DAO de ficha,
+ * diagnostico, hallazgo dental, plan de tratamiento, cita, CIE-10 y tratamiento.
+ */
 public class FichaClinicaService {
 
     private final FichaClinicaDAO fichaDAO;
@@ -45,6 +53,17 @@ public class FichaClinicaService {
         this.tratamientoDAO = tratamientoDAO;
     }
 
+    /**
+     * Abre una ficha clinica nueva.
+     * <p>
+     * Exige paciente y odontologo; la cita es opcional pero debe existir si se indica.
+     * La ficha nace con derivacion PENDIENTE, sin derivar a caja y con la fecha actual.
+     *
+     * @param ficha datos de la ficha; se completan estadoDerivacion, derivadoACaja y fecha
+     * @return la ficha registrada
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha, el paciente o el
+     *         odontologo faltan, si la cita no existe o si falla la insercion
+     */
     public FichaClinica crear(FichaClinica ficha) throws DentrixException {
         if (ficha == null) {
             throw new DentrixException("La ficha clinica es obligatoria.");
@@ -65,6 +84,17 @@ public class FichaClinicaService {
         return ficha;
     }
 
+    /**
+     * Abre una ficha clinica a partir de una cita de atencion.
+     * <p>
+     * Copia paciente y odontologo de la cita, exige que la cita sea tipo CITA y que tenga
+     * paciente asignado, y delega el alta en {@code crear}.
+     *
+     * @param citaId identificador de la cita
+     * @return la ficha creada
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la cita no existe, no es
+     *         tipo CITA, no tiene paciente o si falla la insercion
+     */
     public FichaClinica crearDesdeCita(Long citaId) throws DentrixException {
         Cita cita = citaDAO.buscarPorId(citaId)
                 .orElseThrow(() -> new DentrixException("La cita indicada no existe."));
@@ -81,15 +111,41 @@ public class FichaClinicaService {
         return crear(ficha);
     }
 
+    /**
+     * Obtiene una ficha clinica por su identificador.
+     *
+     * @param id identificador de la ficha
+     * @return la ficha encontrada
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe o si
+     *         falla la consulta
+     */
     public FichaClinica buscarPorId(Long id) throws DentrixException {
         return fichaDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("Ficha clinica no encontrada: " + id));
     }
 
+    /**
+     * Lista las fichas clinicas de un paciente.
+     *
+     * @param pacienteId identificador del paciente
+     * @return fichas del paciente, de la mas reciente a la mas antigua segun el DAO
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<FichaClinica> listarPorPaciente(Integer pacienteId) throws DentrixException {
         return fichaDAO.listarPorPaciente(pacienteId);
     }
 
+    /**
+     * Actualiza el contenido narrativo de la ficha: motivo, examen, prescripcion y plan.
+     *
+     * @param id identificador de la ficha
+     * @param motivoConsulta motivo de consulta
+     * @param examenClinico hallazgos del examen clinico
+     * @param prescripcion receta o indicaciones medicas
+     * @param planIndicaciones indicaciones del plan
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe o no
+     *         pudo actualizarse
+     */
     public void actualizarContenido(Long id, String motivoConsulta, String examenClinico,
                                     String prescripcion, String planIndicaciones) throws DentrixException {
         FichaClinica ficha = buscarPorId(id);
@@ -102,6 +158,24 @@ public class FichaClinicaService {
         }
     }
 
+    /**
+     * Registra un diagnostico CIE-10 en la ficha.
+     * <p>
+     * Valida que el codigo exista en el catalogo y que la pieza, si se indica, sea FDI
+     * valida. Si se marca como principal y ya hay otro principal distinto, exige motivo
+     * y registra el cambio en el historial en lugar de duplicar (RF-06).
+     *
+     * @param fichaId ficha destino
+     * @param codigoCie10 codigo del catalogo CIE-10
+     * @param piezaFdi pieza dental afectada; puede ser nula
+     * @param principal indica si es el diagnostico principal
+     * @param observacion nota clinica; puede ser nula
+     * @param motivoCambio motivo cuando se reemplaza el principal vigente
+     * @return el diagnostico insertado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe, si el
+     *         codigo falta o no existe, si la pieza es invalida, si falta el motivo del
+     *         cambio o si el diagnostico ya estaba registrado
+     */
     public FichaDiagnostico registrarDiagnostico(Long fichaId, String codigoCie10, Integer piezaFdi,
                                                  boolean principal, String observacion, String motivoCambio)
             throws DentrixException {
@@ -138,15 +212,40 @@ public class FichaClinicaService {
         return diagnostico;
     }
 
+    /**
+     * Devuelve el historial de cambios del diagnostico principal de la ficha.
+     *
+     * @param fichaId identificador de la ficha
+     * @return cambios de diagnostico principal registrados
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe o si
+     *         falla la consulta
+     */
     public List<CambioPrincipal> historialPrincipal(Long fichaId) throws DentrixException {
         buscarPorId(fichaId);
         return diagnosticoDAO.historialPrincipal(fichaId);
     }
 
+    /**
+     * Lista los diagnosticos registrados en una ficha.
+     *
+     * @param fichaId identificador de la ficha
+     * @return diagnosticos de la ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<FichaDiagnostico> listarDiagnosticos(Long fichaId) throws DentrixException {
         return diagnosticoDAO.listarPorFicha(fichaId);
     }
 
+    /**
+     * Actualiza un diagnostico existente de la ficha.
+     * <p>
+     * Verifica que la ficha exista y, si se indica pieza, que sea FDI valida.
+     *
+     * @param diagnostico diagnostico con los cambios; debe estar registrado en su ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el diagnostico es nulo, si
+     *         la ficha no existe, si la pieza es invalida o si el diagnostico no esta
+     *         registrado
+     */
     public void actualizarDiagnostico(FichaDiagnostico diagnostico) throws DentrixException {
         if (diagnostico == null) {
             throw new DentrixException("El diagnostico es obligatorio.");
@@ -167,18 +266,48 @@ public class FichaClinicaService {
         }
     }
 
+    /**
+     * Elimina un diagnostico concreto de la ficha por codigo CIE-10.
+     *
+     * @param fichaId identificador de la ficha
+     * @param codigo codigo CIE-10 del diagnostico a quitar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la operacion
+     */
     public void eliminarDiagnostico(Long fichaId, String codigo) throws DentrixException {
         diagnosticoDAO.eliminar(fichaId, codigo);
     }
 
+    /**
+     * Elimina todos los diagnosticos de una ficha.
+     *
+     * @param fichaId identificador de la ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la operacion
+     */
     public void eliminarTodosLosDiagnosticos(Long fichaId) throws DentrixException {
         diagnosticoDAO.eliminarPorFicha(fichaId);
     }
 
+    /**
+     * Devuelve los hallazgos del odontograma de un paciente.
+     *
+     * @param pacienteId identificador del paciente
+     * @return hallazgos dentales por pieza
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<HallazgoDental> odontograma(Integer pacienteId) throws DentrixException {
         return hallazgoDAO.listarPorPaciente(pacienteId);
     }
 
+    /**
+     * Registra o guarda un hallazgo del odontograma.
+     * <p>
+     * Exige el paciente y una pieza FDI valida; el hallazgo es append-only por diseno de
+     * base de datos.
+     *
+     * @param hallazgo hallazgo dental a guardar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el hallazgo es nulo, si
+     *         falta el paciente, si la pieza es invalida o si falla el guardado
+     */
     public void registrarHallazgo(HallazgoDental hallazgo) throws DentrixException {
         if (hallazgo == null) {
             throw new DentrixException("El hallazgo dental es obligatorio.");
@@ -190,6 +319,20 @@ public class FichaClinicaService {
         hallazgoDAO.guardar(hallazgo);
     }
 
+    /**
+     * Actualiza el estado de una pieza del odontograma.
+     * <p>
+     * Si la pieza ya tiene hallazgo se reutiliza la fila y se reemplazan estado, cara y
+     * observacion; si no, se crea una nueva.
+     *
+     * @param pacienteId identificador del paciente
+     * @param pieza pieza FDI a actualizar
+     * @param estado nuevo estado clinico de la pieza
+     * @param cara cara dental afectada; puede ser nula
+     * @param observacion nota del hallazgo; puede ser nula
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el paciente, si la
+     *         pieza es invalida o si falla el guardado
+     */
     public void actualizarEstadoPieza(Integer pacienteId, Integer pieza, String estado,
                                       String cara, String observacion) throws DentrixException {
         if (pacienteId == null) {
@@ -206,6 +349,14 @@ public class FichaClinicaService {
         hallazgoDAO.guardar(hallazgo);
     }
 
+    /**
+     * Elimina el hallazgo de una pieza del odontograma del paciente.
+     *
+     * @param pacienteId identificador del paciente
+     * @param pieza pieza FDI a limpiar
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el paciente, si la
+     *         pieza es invalida o si falla la operacion
+     */
     public void eliminarHallazgo(Integer pacienteId, Integer pieza) throws DentrixException {
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio.");
@@ -214,6 +365,19 @@ public class FichaClinicaService {
         hallazgoDAO.eliminar(pacienteId, pieza);
     }
 
+    /**
+     * Agrega una linea al plan de tratamiento del paciente.
+     * <p>
+     * Exige paciente y tratamiento existente; si el precio unitario falta o es cero toma
+     * el precio del catalogo, la cantidad por defecto es 1 y la linea nace PLANIFICADO.
+     * Valida ficha y pieza FDI cuando se informan.
+     *
+     * @param linea linea de plan a registrar
+     * @return la linea guardada con precio, cantidad y estado completados
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato, si el
+     *         tratamiento no existe, si la cantidad es menor a 1, si la ficha o la pieza
+     *         no son validas
+     */
     public PlanTratamiento agregarLinea(PlanTratamiento linea) throws DentrixException {
         if (linea == null) {
             throw new DentrixException("La linea de plan es obligatoria.");
@@ -250,6 +414,16 @@ public class FichaClinicaService {
         return linea;
     }
 
+    /**
+     * Marca una linea del plan como ejecutada.
+     * <p>
+     * Solo se admite desde el estado PLANIFICADO; el cambio a EJECUTADO es el que habilita
+     * los pasos posteriores de cobro y control.
+     *
+     * @param id identificador de la linea de plan
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la linea no existe, si su
+     *         estado no es PLANIFICADO o si no pudo actualizarse
+     */
     public void marcarEjecutada(Long id) throws DentrixException {
         PlanTratamiento linea = planDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("La linea de plan no existe: " + id));
@@ -263,20 +437,51 @@ public class FichaClinicaService {
         }
     }
 
+    /**
+     * Lista las lineas del plan de tratamiento de un paciente.
+     *
+     * @param pacienteId identificador del paciente
+     * @return lineas del plan del paciente
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<PlanTratamiento> planPorPaciente(Integer pacienteId) throws DentrixException {
         return planDAO.listarPorPaciente(pacienteId);
     }
 
+    /**
+     * Lista las lineas del plan asociadas a una ficha clinica.
+     *
+     * @param fichaId identificador de la ficha
+     * @return lineas de plan de la ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<PlanTratamiento> planPorFicha(Long fichaId) throws DentrixException {
         return planDAO.listarPorFicha(fichaId);
     }
 
+    /**
+     * Elimina una linea del plan de tratamiento.
+     *
+     * @param id identificador de la linea de plan
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la linea no existe o no
+     *         pudo eliminarse
+     */
     public void eliminarLinea(Long id) throws DentrixException {
         if (!planDAO.eliminar(id)) {
             throw new DentrixException("La linea de plan no existe: " + id);
         }
     }
 
+    /**
+     * Deriva la ficha a caja dejando la derivacion ACEPTADA.
+     * <p>
+     * Una ficha con derivacion RECHAZADA no puede derivarse; el cambio habilita el cobro
+     * de sus items (RF-07) y registra la fecha de derivacion.
+     *
+     * @param fichaId identificador de la ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe, si su
+     *         derivacion esta RECHAZADA o si no pudo actualizarse
+     */
     public void derivarACaja(Long fichaId) throws DentrixException {
         FichaClinica ficha = buscarPorId(fichaId);
         if ("RECHAZADA".equals(ficha.getEstadoDerivacion())) {
@@ -296,11 +501,29 @@ public class FichaClinicaService {
         }
     }
 
+    /**
+     * Indica si la ficha puede cobrarse, es decir, si su derivacion esta ACEPTADA.
+     *
+     * @param fichaId identificador de la ficha
+     * @return {@code true} si la derivacion esta ACEPTADA
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe o si
+     *         falla la consulta
+     */
     public boolean esCobrable(Long fichaId) throws DentrixException {
         FichaClinica ficha = buscarPorId(fichaId);
         return "ACEPTADA".equals(ficha.getEstadoDerivacion());
     }
 
+    /**
+     * Rechaza la derivacion de la ficha a caja.
+     * <p>
+     * Deja la derivacion RECHAZADA, quita la marca de derivado y limpia la fecha, de modo
+     * que la ficha no pueda cobrarse hasta una nueva derivacion valida.
+     *
+     * @param fichaId identificador de la ficha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la ficha no existe o si no
+     *         pudo actualizarse
+     */
     public void rechazarDerivacion(Long fichaId) throws DentrixException {
         FichaClinica ficha = buscarPorId(fichaId);
         ficha.setEstadoDerivacion("RECHAZADA");

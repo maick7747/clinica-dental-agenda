@@ -35,6 +35,9 @@ import pe.edu.utp.dentrix.ui.ConsentimientoDialog;
 import pe.edu.utp.dentrix.ui.EnmiendaDialog;
 import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.PiezaFdi;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -126,6 +129,15 @@ public class PresupuestoController {
     private ComboBox<String> comboFase;
 
     @FXML
+    private Label errorItemTratamiento;
+
+    @FXML
+    private Label errorItemPieza;
+
+    @FXML
+    private Label errorItemFase;
+
+    @FXML
     private Spinner<Integer> spinnerPrioridad;
 
     @FXML
@@ -162,6 +174,15 @@ public class PresupuestoController {
     private ComboBox<String> comboRolFirmante;
 
     @FXML
+    private Label errorFirmante;
+
+    @FXML
+    private Label errorDocumento;
+
+    @FXML
+    private Label errorRolFirmante;
+
+    @FXML
     private TextArea areaAlternativas;
 
     @FXML
@@ -177,6 +198,8 @@ public class PresupuestoController {
     private Button btnFirmarConsentimiento;
 
     private final Set<Long> consentimientosFirmados = new HashSet<>();
+    private final Formulario formularioItem = new Formulario();
+    private final Formulario formularioAceptacion = new Formulario();
     private Presupuesto presupuestoActual;
     private Integer usuarioSesion;
 
@@ -189,6 +212,33 @@ public class PresupuestoController {
 
     @FXML
     private void initialize() {
+        formularioItem
+                .agregar(CampoValidado.combo(comboTratamiento, errorItemTratamiento)
+                        .regla(v -> v == null ? "Selecciona el tratamiento del item" : null))
+                .agregar(CampoValidado.texto(campoPieza, errorItemPieza)
+                        .regla(v -> {
+                            if (v == null || v.isBlank()) {
+                                return null;
+                            }
+                            String pieza = v.trim();
+                            if (!pieza.matches("\\d{1,2}")) {
+                                return "La pieza FDI debe tener 1 o 2 digitos (ej. 21, 48)";
+                            }
+                            return PiezaFdi.esValida(Integer.valueOf(pieza))
+                                    ? null
+                                    : "La pieza FDI no existe (11-48 y 51-85)";
+                        }))
+                .agregar(CampoValidado.combo(comboFase, errorItemFase)
+                        .regla(v -> v == null ? "Selecciona la fase del item" : null));
+        formularioAceptacion
+                .agregar(CampoValidado.texto(campoFirmante, errorFirmante)
+                        .regla(v -> v == null || v.isBlank()
+                                ? "Completa el nombre del firmante" : null))
+                .agregar(CampoValidado.texto(campoDocumento, errorDocumento)
+                        .regla(v -> v == null || v.isBlank()
+                                ? "Completa el documento del firmante" : null))
+                .agregar(CampoValidado.combo(comboRolFirmante, errorRolFirmante)
+                        .regla(v -> v == null ? "Selecciona el rol del firmante" : null));
         comboFase.setItems(FXCollections.observableArrayList(FASES));
         comboFase.setValue("BASICA");
         comboRolFirmante.setItems(FXCollections.observableArrayList(ROLES_FIRMANTE));
@@ -538,11 +588,11 @@ public class PresupuestoController {
     @FXML
     private void onAgregarItemClick() {
         try {
+            if (!formularioItem.validar()) {
+                return;
+            }
             Presupuesto presupuesto = exigirPresupuesto("BORRADOR");
             Tratamiento tratamiento = comboTratamiento.getValue();
-            if (tratamiento == null) {
-                throw new DentrixException("Selecciona el tratamiento del item");
-            }
             PresupuestoItem item = new PresupuestoItem();
             item.setTratamientoId(tratamiento.getId());
             item.setPiezaFdi(piezaIngresada());
@@ -609,6 +659,9 @@ public class PresupuestoController {
 
     private void aceptarItems(List<PresupuestoItem> items) {
         try {
+            if (!formularioAceptacion.validar()) {
+                return;
+            }
             Presupuesto presupuesto = exigirPresupuesto("PRESENTADO");
             if (items.isEmpty()) {
                 throw new DentrixException("La aceptacion debe incluir al menos un item PROPUESTO");
@@ -616,15 +669,6 @@ public class PresupuestoController {
             String firmante = texto(campoFirmante);
             String documento = texto(campoDocumento);
             String rol = comboRolFirmante.getValue();
-            if (firmante == null) {
-                throw new DentrixException("El nombre del firmante es obligatorio");
-            }
-            if (documento == null) {
-                throw new DentrixException("El documento del firmante es obligatorio");
-            }
-            if (rol == null) {
-                throw new DentrixException("Selecciona el rol del firmante");
-            }
             List<Long> ids = new ArrayList<>();
             for (PresupuestoItem item : items) {
                 ids.add(item.getId());

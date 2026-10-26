@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -156,6 +157,52 @@ class ConfiguracionFxmlTest {
                 ((TableView<pe.edu.utp.dentrix.model.DiagnosticoCie10>) tablaCie).getItems().get(0)).getCodigo());
         assertEquals(codigoEsperado, enFx(codigoDetalle::getText),
                 "La ficha tecnica del CIE-10 debe reflejar el diagnostico seleccionado");
+
+        assertNotNull(pantalla.lookup("#errorCodTrat"),
+                "Falta la etiqueta de error del codigo del tratamiento");
+        assertNotNull(pantalla.lookup("#errorNomTrat"),
+                "Falta la etiqueta de error del nombre del tratamiento");
+        assertNotNull(pantalla.lookup("#errorEspecialidad"),
+                "Falta la etiqueta de error de la especialidad");
+        assertNotNull(pantalla.lookup("#errorCalculo"),
+                "Falta la etiqueta de error del tipo de calculo");
+        assertNotNull(pantalla.lookup("#errorPrecio"),
+                "Falta la etiqueta de error del precio");
+        assertNotNull(pantalla.lookup("#errorCodCie"),
+                "Falta la etiqueta de error del codigo CIE-10");
+        assertNotNull(pantalla.lookup("#errorDescCie"),
+                "Falta la etiqueta de error de la descripcion CIE-10");
+        assertNotNull(pantalla.lookup("#errorRuc"),
+                "Falta la etiqueta de error del RUC");
+        assertNotNull(pantalla.lookup("#errorSerieBoleta"),
+                "Falta la etiqueta de error de la serie de boleta");
+        assertNotNull(pantalla.lookup("#errorRazonSocial"),
+                "Falta la etiqueta de error de la razon social");
+        assertNotNull(pantalla.lookup("#errorDireccion"),
+                "Falta la etiqueta de error de la direccion fiscal");
+        assertNotNull(pantalla.lookup("#errorTelefono"),
+                "Falta la etiqueta de error del telefono");
+        assertNotNull(pantalla.lookup("#errorEmail"),
+                "Falta la etiqueta de error del email");
+        assertNotNull(pantalla.lookup("#errorIgv"),
+                "Falta la etiqueta de error del IGV");
+        assertNotNull(pantalla.lookup("#errorHoraApertura"),
+                "Falta la etiqueta de error de la hora de apertura");
+        assertNotNull(pantalla.lookup("#errorHoraCierre"),
+                "Falta la etiqueta de error de la hora de cierre");
+        assertNotNull(pantalla.lookup("#errorAlmuerzoIni"),
+                "Falta la etiqueta de error del inicio del almuerzo");
+        assertNotNull(pantalla.lookup("#errorAlmuerzoFin"),
+                "Falta la etiqueta de error del fin del almuerzo");
+        assertNotNull(pantalla.lookup("#btnGuardarTratamiento"),
+                "Falta el boton Guardar del tratamiento identificable");
+        assertNotNull(pantalla.lookup("#btnGuardarCie"),
+                "Falta el boton Guardar del CIE-10 identificable");
+        assertNotNull(pantalla.lookup("#btnGuardarConfig"),
+                "Falta el boton Guardar datos de la clinica identificable");
+        Label errorCodTrat = (Label) pantalla.lookup("#errorCodTrat");
+        assertFalse(enFx(errorCodTrat::isVisible),
+                "Los mensajes de validacion nacen ocultos hasta que se pide guardar");
     }
 
     private static <T> T enFx(java.util.concurrent.Callable<T> accion) throws Exception {

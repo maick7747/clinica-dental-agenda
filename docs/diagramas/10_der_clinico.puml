@@ -1,0 +1,203 @@
+@startuml
+skinparam linetype ortho
+skinparam nodesep 16
+skinparam ranksep 24
+
+entity "paciente\n(ver DER 1)" as paciente <<external>>
+entity "ficha_clinica\n(ver DER 1)" as ficha <<external>>
+entity "tratamiento\n(ver DER 1)" as tratamiento <<external>>
+
+entity "presupuesto" as pre {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  ficha_id : int <<FK>>
+  version : int
+  estado : varchar(20)
+  subtotal : numeric(10,2)
+  descuento : numeric(10,2)
+  total : numeric(10,2)
+  motivo_rechazo : text
+}
+
+entity "presupuesto_item" as pit {
+  id : serial <<PK>>
+  --
+  presupuesto_id : int <<FK>>
+  tratamiento_id : int <<FK>>
+  pieza_fdi : char(2)
+  fase : int
+  prioridad : int
+  cantidad : int
+  sesiones_planificadas : int
+  precio_congelado : numeric(10,2)
+  subtotal : numeric(10,2)
+  monto_neto : numeric(10,2)
+  estado : varchar(20)
+  enmienda_id : int <<FK>>
+}
+
+entity "aceptacion" as ace {
+  id : serial <<PK>>
+  --
+  presupuesto_id : int <<FK>>
+  tipo : varchar(20)
+  firmante_nombre : varchar(120)
+  firmante_rol : varchar(20)
+  fecha : timestamp
+  firma_hash : varchar(64)
+}
+
+entity "consentimiento" as con {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  presupuesto_item_id : int <<FK>>
+  procedimiento : text
+  estado : varchar(20)
+  fecha_firma : timestamp
+  firma_hash : varchar(64)
+}
+
+entity "enmienda" as enm {
+  id : serial <<PK>>
+  --
+  presupuesto_id : int <<FK>>
+  numero : int
+  tipo : varchar(20)
+  motivo : text
+  estado : varchar(20)
+  fecha_firma : timestamp
+  firma_hash : varchar(64)
+}
+
+entity "enmienda_item" as eit {
+  id : serial <<PK>>
+  --
+  enmienda_id : int <<FK>>
+  presupuesto_item_id : int <<FK>>
+  accion : varchar(10)
+  motivo : text
+}
+
+entity "historial_diagnostico_principal" as hist {
+  id : serial <<PK>>
+  --
+  ficha_id : int <<FK>>
+  cie10_anterior : varchar(10) <<FK>>
+  cie10_nuevo : varchar(10) <<FK>>
+  motivo : text
+  usuario_id : int <<FK>>
+}
+
+entity "ejecucion_item" as eje {
+  id : serial <<PK>>
+  --
+  presupuesto_item_id : int <<FK>>
+  numero_sesion : int
+  fecha : timestamp
+  profesional_id : int <<FK>>
+  estado : varchar(20)
+}
+
+entity "evolucion" as evo {
+  id : serial <<PK>>
+  --
+  ficha_id : int <<FK>>
+  ejecucion_item_id : int <<FK>>
+  texto : text
+  estado : varchar(20)
+  firma_hash : varchar(64)
+  enmienda_de : int <<FK>>
+}
+
+entity "control_post" as post {
+  id : serial <<PK>>
+  --
+  presupuesto_item_id : int <<FK>>
+  fecha_programada : date
+  estado : varchar(20)
+  profesional_id : int <<FK>>
+}
+
+entity "cierre_plan" as cierre {
+  id : serial <<PK>>
+  --
+  presupuesto_id : int <<FK>>
+  estado : varchar(20)
+  motivo : text
+  fecha_recall : date
+}
+
+entity "orden_laboratorio" as lab {
+  id : serial <<PK>>
+  --
+  presupuesto_item_id : int <<FK>>
+  ejecucion_item_id : int <<FK>>
+  laboratorio : varchar(80)
+  trabajo : varchar(120)
+  estado : varchar(20)
+  costo : numeric(10,2)
+}
+
+entity "control_laboratorio" as clab {
+  id : serial <<PK>>
+  --
+  orden_id : int <<FK>>
+  fecha : timestamp
+  conforme : boolean
+  observaciones : text
+}
+
+entity "insumo" as insumo {
+  id : serial <<PK>>
+  --
+  codigo : varchar(20) <<UQ>>
+  nombre : varchar(100)
+  unidad : varchar(20)
+  requiere_lote : boolean
+}
+
+entity "lote_insumo" as lote {
+  id : serial <<PK>>
+  --
+  insumo_id : int <<FK>>
+  numero : varchar(40) <<UQ>>
+  vence : date
+}
+
+entity "consumo_lote" as consumo {
+  id : serial <<PK>>
+  --
+  ejecucion_item_id : int <<FK>>
+  lote_insumo_id : int <<FK>>
+  cantidad : numeric(10,2)
+}
+
+paciente ||--o{ pre
+ficha ||--o{ pre
+tratamiento ||--o{ pit
+pre ||--|{ pit
+pre ||--o{ ace
+pit ||--o{ con
+pre ||--o{ enm
+enm ||--o{ eit
+pit ||--o{ eit
+ficha ||--o{ hist
+pit ||--o{ eje
+eje ||--o{ evo
+ficha ||--o{ evo
+pit ||--o{ post
+pre ||--o| cierre
+pit ||--o{ lab
+eje ||--o{ lab
+lab ||--o{ clab
+insumo ||--o{ lote
+lote ||--o{ consumo
+eje ||--o{ consumo
+
+legend bottom
+  Modelo v3 - plan, aceptacion, enmienda, ejecucion y laboratorio.
+  Entidades marcadas <<external>> viven en el DER 1.
+endlegend
+@enduml

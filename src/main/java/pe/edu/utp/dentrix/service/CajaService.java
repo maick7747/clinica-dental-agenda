@@ -31,6 +31,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * Servicio de caja (P5): comprobantes, boletas, abonos, imputaciones y cierre por turno.
+ * <p>
+ * Solo cobra items de un presupuesto ACEPTADO y no facturado; el abono no supera el saldo
+ * (RF-08); el cierre exige motivo si la diferencia pasa la tolerancia (P6). Depende de
+ * los DAO de pago, cierre, paciente, tratamiento, ficha, presupuesto y comprobante, y del
+ * tarifario.
+ */
 public class CajaService {
 
     private static final Set<String> MODALIDADES = Set.of("EFECTIVO", "YAPE", "PLIN", "TARJETA");
@@ -60,6 +68,20 @@ public class CajaService {
         this.tarifario = tarifario;
     }
 
+    /**
+     * Crea un comprobante BORRADOR para un paciente.
+     * <p>
+     * Nace tipo BOLETA, sin numero, modalidad EFECTIVO y montos en cero; el detalle se
+     * agrega item por item y recien se numera al confirmar.
+     *
+     * @param pacienteId paciente del comprobante
+     * @param fichaId ficha clinica asociada; puede ser nula
+     * @param usuarioCajaId usuario de caja que lo crea
+     * @param cierreId cierre de caja abierto al que se imputa; puede ser nulo
+     * @return el borrador releido de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el paciente o el
+     *         usuario, si el paciente no existe o si no pudo crearse
+     */
     public Pago crearBorrador(Integer pacienteId, Long fichaId, Integer usuarioCajaId, Long cierreId)
             throws DentrixException {
         if (pacienteId == null) {
@@ -94,6 +116,25 @@ public class CajaService {
                 .orElseThrow(() -> new DentrixException("No se pudo releer el borrador creado"));
     }
 
+    /**
+     * Agrega una linea al detalle de un comprobante BORRADOR.
+     * <p>
+     * La cantidad debe ser mayor a cero y el precio no negativo. Si la linea referencia un
+     * item de presupuesto, este debe pertenecer a un presupuesto ACEPTADO y no estar
+     * facturado; en ese caso se completan descripcion y precio neto desde el item. Si es
+     * venta directa, la descripcion es obligatoria.
+     *
+     * @param borradorId comprobante en BORRADOR
+     * @param presupuestoItemId item de presupuesto a cobrar; nulo para venta directa
+     * @param descripcion concepto de la linea
+     * @param cantidad cantidad vendida
+     * @param precioUnitario precio unitario; nulo toma el valor del item
+     * @return la linea guardada, releida de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el comprobante no esta
+     *         BORRADOR, si la cantidad o el precio son invalidos, si el item o su
+     *         presupuesto no existen, si el presupuesto no esta ACEPTADO, si el item ya
+     *         fue facturado o si falta la descripcion
+     */
     public ComprobanteItem agregarItem(Long borradorId, Long presupuestoItemId, String descripcion,
                                        BigDecimal cantidad, BigDecimal precioUnitario)
             throws DentrixException {
@@ -162,6 +203,20 @@ public class CajaService {
         }
     }
 
+    /**
+     * Confirma un comprobante BORRADOR y lo emite con numero correlativo de la serie B001.
+     * <p>
+     * Exige al menos una linea de detalle y una modalidad valida; Yape, Plin y tarjeta
+     * requieren numero de operacion.
+     *
+     * @param borradorId comprobante a confirmar
+     * @param modalidad modalidad de pago: EFECTIVO, YAPE, PLIN o TARJETA
+     * @param operacionRef referencia de la operacion; obligatoria salvo en efectivo
+     * @return el comprobante EMITIDO, releido de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el comprobante no esta
+     *         BORRADOR, si no tiene items, si la modalidad no es valida o falta la
+     *         operacion, o si falla la actualizacion
+     */
     public Pago confirmar(Long borradorId, String modalidad, String operacionRef) throws DentrixException {
         if (borradorId == null) {
             throw new DentrixException("El comprobante en borrador es obligatorio");
@@ -190,6 +245,19 @@ public class CajaService {
                 .orElseThrow(() -> new DentrixException("No se pudo releer el comprobante emitido"));
     }
 
+    /**
+     * Anula un comprobante emitido con motivo.
+     * <p>
+     * Solo aplica a documentos, no a abonos, y no admite un comprobante ya ANULADO. La
+     * anulacion exige motivo y usuario y no borra la fila.
+     *
+     * @param pagoId comprobante a anular
+     * @param motivo razon de la anulacion; obligatoria
+     * @param usuarioId usuario que anula
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el comprobante o el
+     *         motivo, si el id corresponde a un abono, si ya esta ANULADO o si falla la
+     *         operacion
+     */
     public void anular(Long pagoId, String motivo, Integer usuarioId) throws DentrixException {
         if (pagoId == null) {
             throw new DentrixException("El comprobante a anular es obligatorio");
@@ -213,6 +281,14 @@ public class CajaService {
         }
     }
 
+    /**
+     * Lista el detalle de un comprobante.
+     *
+     * @param pagoId identificador del comprobante
+     * @return lineas del comprobante
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el comprobante o si
+     *         falla la consulta
+     */
     public List<ComprobanteItem> itemsComprobante(Long pagoId) throws DentrixException {
         if (pagoId == null) {
             throw new DentrixException("El comprobante es obligatorio");
@@ -220,6 +296,29 @@ public class CajaService {
         return comprobanteDAO.listarItems(pagoId);
     }
 
+    /**
+     * Emite una boleta completa en un solo paso: crea el borrador, agrega el detalle, lo
+     * confirma y lo devuelve emitido.
+     * <p>
+     * Las lineas pueden ser items de presupuesto o venta directa, pero no ambas cosas a la
+     * vez. Todas las lineas de item deben pertenecer al mismo presupuesto, que debe estar
+     * ACEPTADO y del mismo paciente; el item debe estar cobrable y no facturado. En venta
+     * directa el precio sale del tarifario vigente y la pieza debe ser FDI valida. Si hay
+     * ficha, su derivacion debe estar ACEPTADA (RF-07).
+     *
+     * @param pacienteId paciente de la boleta
+     * @param modalidad modalidad de pago
+     * @param operacionRef referencia de la operacion; obligatoria salvo en efectivo
+     * @param fichaId ficha clinica; puede ser nula
+     * @param odontologoId odontologo que atendio; puede ser nulo
+     * @param usuarioCajaId usuario de caja que emite
+     * @param cierreId cierre de caja asociado; puede ser nulo
+     * @param lineas lineas de la boleta; al menos una
+     * @return la boleta emitida
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta un dato, si se
+     *         mezclan items y venta directa, si los items son de presupuestos distintos o
+     *         no estan cobrables, si la derivacion no esta ACEPTADA o si falla el registro
+     */
     public Pago emitirBoleta(Integer pacienteId, String modalidad, String operacionRef, Long fichaId,
                              Integer odontologoId, Integer usuarioCajaId, Long cierreId,
                              List<LineaBoleta> lineas) throws DentrixException {
@@ -350,6 +449,24 @@ public class CajaService {
         return confirmar(borrador.getId(), mod, operacionRef);
     }
 
+    /**
+     * Registra un abono sobre un comprobante emitido.
+     * <p>
+     * El abono apunta siempre a la boleta de origen, nunca a otro abono (RF-08), y solo se
+     * admite si el documento esta EMITIDO con estado de pago PENDIENTE o PARCIAL. El monto
+     * debe ser mayor a cero y no superar el saldo deudor. La imputacion se reparte entre
+     * los items facturados del documento sin exceder el saldo de cada item.
+     *
+     * @param documentoId comprobante que recibe el pago
+     * @param monto monto del abono; mayor a cero
+     * @param modalidad modalidad de pago
+     * @param operacionRef referencia de la operacion; obligatoria salvo en efectivo
+     * @param usuarioCajaId usuario de caja que registra
+     * @return el abono registrado, releido de la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el documento no existe, si
+     *         es un abono, si esta BORRADOR o ANULADO, si ya esta pagado, si el monto es
+     *         invalido o excede el saldo, o si falla el registro
+     */
     public Pago registrarAbono(Long documentoId, BigDecimal monto, String modalidad, String operacionRef,
                                Integer usuarioCajaId) throws DentrixException {
         Pago documento = pagoDAO.buscarPorId(documentoId)
@@ -422,6 +539,14 @@ public class CajaService {
                 .orElseThrow(() -> new DentrixException("No se pudo releer el abono registrado"));
     }
 
+    /**
+     * Lista las boletas de un dia ordenadas por fecha e identificador.
+     *
+     * @param fecha dia a consultar; obligatorio
+     * @return boletas emitidas en esa fecha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la fecha o si falla
+     *         la consulta
+     */
     public List<Pago> boletasDelDia(LocalDate fecha) throws DentrixException {
         if (fecha == null) {
             throw new DentrixException("La fecha de las boletas es obligatoria");
@@ -431,6 +556,14 @@ public class CajaService {
         return boletas;
     }
 
+    /**
+     * Busca una boleta por su numero de comprobante.
+     *
+     * @param numero numero del comprobante
+     * @return la boleta encontrada
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta el numero, si no
+     *         existe esa boleta o si falla la consulta
+     */
     public Pago buscarBoleta(String numero) throws DentrixException {
         if (numero == null || numero.isBlank()) {
             throw new DentrixException("El numero de la boleta es obligatorio");
@@ -439,10 +572,33 @@ public class CajaService {
                 .orElseThrow(() -> new DentrixException("No existe la boleta " + numero));
     }
 
+    /**
+     * Lista los abonos registrados sobre un documento.
+     *
+     * @param documentoId identificador de la boleta de origen
+     * @return abonos del documento
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
     public List<Pago> abonosDe(Long documentoId) throws DentrixException {
         return pagoDAO.listarAbonos(documentoId);
     }
 
+    /**
+     * Abre el cierre de caja de una fecha y turno con estado ABIERTO.
+     * <p>
+     * No se admite otro cierre para la misma fecha y turno. El turno vacio equivale a
+     * DIURNO y la tolerancia del arqueo parte en 1.00. El fondo inicial se graba en un
+     * segundo paso porque el trigger del historial lo exige en cero al insertar.
+     *
+     * @param fecha fecha del cierre; obligatoria
+     * @param turno turno del cierre; nulo o vacio usa DIURNO
+     * @param cajeroId cajero responsable
+     * @param fondoInicial fondo de caja inicial; nulo equivale a cero
+     * @return el cierre ABIERTO
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la fecha o el cajero,
+     *         si el fondo es negativo, si ya existe el cierre de esa fecha y turno o si
+     *         falla el registro
+     */
     public CierreCaja abrirCierre(LocalDate fecha, String turno, Integer cajeroId,
                                   BigDecimal fondoInicial) throws DentrixException {
         if (fecha == null) {
@@ -488,6 +644,14 @@ public class CajaService {
         return cierrePorId(cierre.getId());
     }
 
+    /**
+     * Obtiene el cierre de caja de una fecha.
+     *
+     * @param fecha fecha del cierre; obligatoria
+     * @return el cierre registrado para esa fecha
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falta la fecha, si no hay
+     *         cierre para esa fecha o si falla la consulta
+     */
     public CierreCaja buscarCierre(LocalDate fecha) throws DentrixException {
         if (fecha == null) {
             throw new DentrixException("La fecha del cierre es obligatoria");
@@ -496,6 +660,16 @@ public class CajaService {
                 .orElseThrow(() -> new DentrixException("Sin cierre de caja para esa fecha"));
     }
 
+    /**
+     * Cambia el fondo inicial de un cierre que sigue ABIERTO.
+     *
+     * @param cierreId identificador del cierre
+     * @param nuevoFondo nuevo fondo inicial; no puede ser negativo
+     * @return el cierre actualizado
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el cierre no existe, si su
+     *         estado no es ABIERTO, si el fondo es nulo o negativo, o si falla la
+     *         actualizacion
+     */
     public CierreCaja cambiarFondo(Long cierreId, BigDecimal nuevoFondo) throws DentrixException {
         CierreCaja cierre = cierrePorId(cierreId);
         if (!"ABIERTO".equals(cierre.getEstado())) {
@@ -514,11 +688,44 @@ public class CajaService {
         return cierrePorId(cierreId);
     }
 
+    /**
+     * Consolida el cierre sin tolerancia ni motivo explicitos.
+     * <p>
+     * Variante de conveniencia que delega en {@code consolidar} con tolerancia y motivo
+     * nulos; se usan la tolerancia ya guardada en el cierre y no se registra motivo.
+     *
+     * @param cierreId identificador del cierre
+     * @param efectivoContado efectivo contado en caja
+     * @param usuarioId usuario que consolida
+     * @return el cierre CONSOLIDADO
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el cierre no esta ABIERTO,
+     *         si falta el efectivo o el usuario, o si la diferencia supera la tolerancia
+     *         sin motivo
+     */
     public CierreCaja consolidar(Long cierreId, BigDecimal efectivoContado, Integer usuarioId)
             throws DentrixException {
         return consolidar(cierreId, efectivoContado, null, null, usuarioId);
     }
 
+    /**
+     * Consolida el cierre comparando el efectivo contado con el sistema.
+     * <p>
+     * Calcula los totales en Java desde los abonos del cierre (efectivo, Yape mas Plin y
+     * total), obtiene la diferencia contra el efectivo esperado y, si supera la
+     * tolerancia, exige motivo del arqueo (P6). El cierre pasa a CONSOLIDADO con usuario y
+     * fecha de consolidacion.
+     *
+     * @param cierreId identificador del cierre
+     * @param efectivoContado efectivo contado en caja; obligatorio
+     * @param tolerancia tolerancia del arqueo; nula usa la del cierre
+     * @param motivoDiferencia justificacion de la diferencia; obligatoria si se excede la
+     *        tolerancia
+     * @param usuarioId usuario que consolida
+     * @return el cierre CONSOLIDADO
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el cierre no esta ABIERTO,
+     *         si falta el efectivo o el usuario, si la tolerancia es negativa o si la
+     *         diferencia supera la tolerancia sin motivo
+     */
     public CierreCaja consolidar(Long cierreId, BigDecimal efectivoContado, BigDecimal tolerancia,
                                  String motivoDiferencia, Integer usuarioId)
             throws DentrixException {
@@ -563,6 +770,15 @@ public class CajaService {
         return cierrePorId(cierreId);
     }
 
+    /**
+     * Marca que el acta del cierre ya fue generada.
+     * <p>
+     * Solo se admite sobre un cierre CONSOLIDADO.
+     *
+     * @param cierreId identificador del cierre
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si el cierre no existe, si su
+     *         estado no es CONSOLIDADO o si falla la actualizacion
+     */
     public void marcarActaGenerada(Long cierreId) throws DentrixException {
         CierreCaja cierre = cierrePorId(cierreId);
         if (!"CONSOLIDADO".equals(cierre.getEstado())) {

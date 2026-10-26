@@ -29,6 +29,10 @@ import pe.edu.utp.dentrix.model.Pago;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.ui.CobroPlanDialog;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.PiezaFdi;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -171,6 +175,27 @@ public class CajaController {
     private Label etiquetaAbonoResultado;
 
     @FXML
+    private Label errorCantidad;
+
+    @FXML
+    private Label errorPieza;
+
+    @FXML
+    private Label errorPaciente;
+
+    @FXML
+    private Label errorModalidad;
+
+    @FXML
+    private Label errorOperacion;
+
+    @FXML
+    private Label errorNumeroBoleta;
+
+    @FXML
+    private Label errorMontoAbono;
+
+    @FXML
     private ComboBox<String> comboTurno;
 
     @FXML
@@ -243,12 +268,57 @@ public class CajaController {
     private final List<Paciente> pacientesActivos = new ArrayList<>();
     private final List<Tratamiento> tratamientosActivos = new ArrayList<>();
     private final Map<Integer, String> nombresPacientes = new HashMap<>();
+    private final Formulario formularioLinea = new Formulario();
+    private final Formulario formularioCobro = new Formulario();
+    private final Formulario formularioAbono = new Formulario();
     private Pago documentoAbonado;
     private CierreCaja cierreActual;
     private Integer usuarioCajaId;
 
     @FXML
     private void initialize() {
+        formularioLinea
+                .agregar(CampoValidado.texto(campoCantidad, errorCantidad)
+                        .regla(v -> v == null || v.isBlank() ? null : Validaciones.entero(v, 1, 9999)))
+                .agregar(CampoValidado.texto(campoPieza, errorPieza)
+                        .regla(v -> {
+                            if (v == null || v.isBlank()) {
+                                return null;
+                            }
+                            String pieza = v.trim();
+                            if (!pieza.matches("\\d{1,2}")) {
+                                return "La pieza FDI debe tener 1 o 2 digitos (ej. 21, 48)";
+                            }
+                            return PiezaFdi.esValida(Integer.valueOf(pieza))
+                                    ? null
+                                    : "La pieza FDI no existe (11-48 y 51-85)";
+                        }));
+        formularioCobro
+                .agregar(CampoValidado.combo(comboPaciente, errorPaciente)
+                        .regla(v -> Validaciones.requerido(v, "El paciente")))
+                .agregar(CampoValidado.combo(comboModalidad, errorModalidad)
+                        .regla(v -> Validaciones.requerido(v, "La modalidad")))
+                .agregar(CampoValidado.texto(campoOperacion, errorOperacion)
+                        .regla(v -> {
+                            String modalidad = comboModalidad.getValue();
+                            if (modalidad == null || "EFECTIVO".equals(modalidad)
+                                    || (v != null && !v.isBlank())) {
+                                return null;
+                            }
+                            return "RF-08: Yape/Plin/Tarjeta requieren N° de operacion";
+                        }));
+        formularioAbono
+                .agregar(CampoValidado.texto(campoNumeroBoleta, errorNumeroBoleta)
+                        .regla(v -> {
+                            if (v == null || v.isBlank()) {
+                                return null;
+                            }
+                            return v.trim().matches("^[A-Za-z]\\d{3}-\\d{6}$")
+                                    ? null
+                                    : "El numero debe tener el formato B001-000458";
+                        }))
+                .agregar(CampoValidado.texto(campoMontoAbono, errorMontoAbono)
+                        .regla(v -> v == null || v.isBlank() ? null : Validaciones.monto(v)));
         colTratamiento.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().codigo() + " " + d.getValue().nombre()));
         colPieza.setCellValueFactory(d -> new SimpleStringProperty(
@@ -381,6 +451,9 @@ public class CajaController {
     @FXML
     private void onAgregarLineaClick() {
         try {
+            if (!formularioLinea.validar()) {
+                return;
+            }
             Tratamiento tratamiento = comboTratamiento.getValue();
             if (tratamiento == null) {
                 throw new DentrixException("Selecciona un tratamiento del tarifario");
@@ -424,6 +497,9 @@ public class CajaController {
     @FXML
     private void onEmitirClick() {
         try {
+            if (!formularioCobro.validar()) {
+                return;
+            }
             Paciente paciente = comboPaciente.getValue();
             if (paciente == null) {
                 throw new DentrixException("Selecciona el paciente de la boleta");
@@ -573,6 +649,9 @@ public class CajaController {
     @FXML
     private void onRegistrarAbonoClick() {
         try {
+            if (!formularioAbono.validar()) {
+                return;
+            }
             if (documentoAbonado == null) {
                 throw new DentrixException("Carga primero la boleta a la que abonar");
             }

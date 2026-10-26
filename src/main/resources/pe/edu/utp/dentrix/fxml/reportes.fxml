@@ -24,7 +24,8 @@
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS" />
-                        <Button text="Exportar CSV" onAction="#onExportarClick" />
+                        <Button fx:id="btnExportarCsv" text="Exportar CSV" onAction="#onExportarClick" />
+                        <Button fx:id="btnExportarExcel" text="Exportar Excel" onAction="#onExportarExcelClick" />
                         <Button text="Refrescar" onAction="#onRefrescarClick" />
                         <Button styleClass="button, boton-primario" text="Volver" onAction="#onVolverClick" />
                     </children>

@@ -1,0 +1,47 @@
+@startuml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 30
+
+actor "Recepcion\n(incluye caja)" as recep
+actor "Administrador" as admin
+actor "Paciente / Tutor" as paciente
+
+rectangle "Dentrix v3 - Recepcion, caja y agenda" {
+  usecase "Iniciar sesion" as uc_login
+  usecase "Registrar y editar paciente" as uc_paciente
+  usecase "Agendar y reprogramar cita" as uc_agenda
+  usecase "Registrar llegada o inasistencia" as uc_llegada
+  usecase "Gestionar lista de espera\ny recordatorios" as uc_espera
+  usecase "Presentar presupuesto\ny aceptar" as uc_presupuesto
+  usecase "Emitir boleta y registrar pago" as uc_cobro
+  usecase "Cerrar caja" as uc_cierre
+  usecase "Consultar y exportar reportes" as uc_reportes
+  usecase "Firmar aceptacion y consentimiento" as uc_firma
+}
+
+recep --> uc_login
+recep --> uc_paciente
+recep --> uc_agenda
+recep --> uc_llegada
+recep --> uc_espera
+recep --> uc_presupuesto
+recep --> uc_cobro
+recep --> uc_cierre
+recep --> uc_reportes
+
+admin --> uc_login
+admin --> uc_cierre
+admin --> uc_reportes
+admin --> uc_presupuesto
+
+paciente --> uc_firma
+uc_firma ..> uc_presupuesto : <<include>>
+uc_cobro ..> uc_firma : <<include>>
+
+legend right
+  Recepcion: pacientes, agenda, admision y cobro; sin ficha clinica.
+  Administrador: supervision y cierre.
+  Paciente/Tutor: actor externo que firma; no es usuario del sistema.
+endlegend
+@enduml

@@ -1,0 +1,173 @@
+@startuml
+skinparam linetype ortho
+skinparam nodesep 18
+skinparam ranksep 26
+
+entity "rol" as rol {
+  id : serial <<PK>>
+  --
+  codigo : varchar(20) <<UQ>>
+  nombre : varchar(40)
+}
+
+entity "usuario" as usuario {
+  id : serial <<PK>>
+  --
+  username : varchar(30) <<UQ>>
+  password_hash : varchar(80)
+  dni : char(8) <<UQ>>
+  rol_id : int <<FK>>
+  consultorio_id : int <<FK>>
+  estado : varchar(20)
+}
+
+entity "paciente" as paciente {
+  id : serial <<PK>>
+  --
+  codigo_hc : varchar(20) <<UQ>>
+  dni : char(8) <<UQ>>
+  apellidos : varchar(80)
+  nombres : varchar(80)
+  fecha_nac : date
+  estado : varchar(20)
+}
+
+entity "consultorio" as consultorio {
+  id : serial <<PK>>
+  --
+  codigo : varchar(4) <<UQ>>
+  nombre : varchar(60)
+  especialidad : varchar(60)
+}
+
+entity "cita" as cita {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  usuario_id : int <<FK>>
+  consultorio_id : int <<FK>>
+  tratamiento_id : int <<FK>>
+  fecha_cita : date
+  hora_inicio : time
+  hora_fin : time
+  estado : varchar(20)
+  cita_origen_id : int <<FK>>
+}
+
+entity "tratamiento" as tratamiento {
+  id : serial <<PK>>
+  --
+  codigo : varchar(20) <<UQ>>
+  nombre : varchar(100)
+  duracion_minutos : int
+}
+
+entity "ficha_clinica" as ficha {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  cita_id : int <<FK>>
+  odontologo_id : int <<FK>>
+  fecha : timestamp
+  estado_derivacion : varchar(20)
+}
+
+entity "hallazgo_dental" as hallazgo {
+  paciente_id : int <<PK/FK>>
+  pieza_fdi : char(2) <<PK>>
+  cara : varchar(10) <<PK>>
+  --
+  estado : varchar(20)
+  ultima_ficha_id : int <<FK>>
+}
+
+entity "diagnostico_cie10" as cie {
+  codigo : varchar(10) <<PK>>
+  --
+  descripcion : varchar(200)
+  capitulo : varchar(80)
+  es_frecuente : boolean
+}
+
+entity "ficha_diagnostico" as fdiag {
+  ficha_id : int <<PK/FK>>
+  cie10_codigo : varchar(10) <<PK/FK>>
+  --
+  es_principal : boolean
+  observacion : text
+}
+
+entity "plan_tratamiento" as plan {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  tratamiento_id : int <<FK>>
+  ficha_id : int <<FK>>
+  presupuesto_item_id : int <<FK>>
+  pieza_fdi : char(2)
+  estado : varchar(20)
+  subtotal : numeric(10,2)
+}
+
+entity "pago" as pago {
+  id : serial <<PK>>
+  --
+  numero : varchar(12) <<UQ>>
+  tipo : varchar(20)
+  estado : varchar(20)
+  fecha : timestamp
+  paciente_id : int <<FK>>
+  ficha_id : int <<FK>>
+  cierre_id : int <<FK>>
+  monto : numeric(10,2)
+  saldo_deudor : numeric(10,2)
+  estado_pago : varchar(20)
+}
+
+entity "cierre_caja" as cierre {
+  id : serial <<PK>>
+  --
+  fecha : date
+  turno : varchar(20)
+  cajero_id : int <<FK>>
+  total_sistema : numeric(10,2)
+  efectivo_contado : numeric(10,2)
+  diferencia : numeric(10,2)
+  estado : varchar(20)
+}
+
+entity "configuracion" as conf {
+  id : int <<PK>>
+  --
+  razon_social : varchar(120)
+  ruc : char(11)
+  igv_porcentaje : numeric(4,2)
+  serie_boleta : varchar(10)
+}
+
+rol ||--o{ usuario
+consultorio ||--o{ usuario
+paciente ||--o{ cita
+usuario ||--o{ cita
+consultorio ||--o{ cita
+tratamiento ||--o{ cita
+paciente ||--o{ ficha
+cita ||--o| ficha
+usuario ||--o{ ficha
+paciente ||--o{ hallazgo
+ficha ||--o{ hallazgo
+ficha ||--o{ fdiag
+cie ||--o{ fdiag
+paciente ||--o{ plan
+tratamiento ||--o{ plan
+ficha ||--o{ plan
+paciente ||--o{ pago
+ficha ||--o{ pago
+usuario ||--o{ cierre
+cierre ||--o{ pago
+
+legend bottom
+  Modelo relacional v2 (14 tablas) - notacion IE / Crow's Foot.
+  PK: clave primaria; FK: clave foranea; UQ: unica.
+endlegend
+@enduml
