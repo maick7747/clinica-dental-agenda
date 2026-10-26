@@ -139,9 +139,9 @@ La jerarquía se organiza en tres niveles: la operación elemental, que el usuar
 
 P1 registra una historia por persona y convierte el contacto en paciente sentado en sala. P2 documenta hallazgos, diagnóstico y evolución firmada. P3 traduce el diagnóstico en ítems con precio congelado y registra aceptación y consentimiento. P4 registra lo ejecutado por sesión, el lote y el control del laboratorio. P5 emite el comprobante por acto prestado, registra el pago y calcula el saldo. P6 concilia los medios de pago, cuenta el efectivo y emite el acta.
 
-[[FIGURA:bpmn|Proceso de negocio en notación BPMN 2.0]]
+[[FIGURA:bpmn|Proceso de negocio en tres carriles (BPMN 2.0)]]
 
-El proceso se modeló en BPMN 2.0 con un contenedor único y tres carriles: paciente, recepción y caja, y odontólogo. Inicia con la llegada o la confirmación de la cita, sigue con la identificación y el registro, pasa al consultorio para el examen y el diagnóstico, y retorna a recepción con el presupuesto. Las compuertas exclusivas resuelven si el paciente acepta el plan, si el pago cubre el total o deja saldo, y si el trabajo de laboratorio es conforme. El flujo termina con la entrega del comprobante y el movimiento de caja.
+El proceso se modeló en BPMN 2.0 con un contenedor único y tres carriles: paciente, recepción y caja, y odontólogo. Inicia con la llegada o la confirmación de la cita, sigue con la identificación y el registro, pasa al consultorio para el examen y el diagnóstico, y retorna a recepción con el presupuesto. Las compuertas exclusivas resuelven si el paciente acepta el plan y si el pago cubre el total o deja saldo. El flujo termina con la entrega del comprobante y el movimiento de caja.
 
 [[FIGURA:actividad_cobro|Actividad UML del cobro y la imputación]]
 
