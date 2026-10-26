@@ -81,6 +81,14 @@ FIGURAS = {
     "nueva_m11": ("prototipos", ("despues", "M11.png")),
     "nueva_m12": ("prototipos", ("despues", "M12.png")),
     "nueva_m13": ("prototipos", ("despues", "M13.png")),
+    "boceto_login": ("bocetos", "01_login.png"),
+    "boceto_panel": ("bocetos", "02_panel.png"),
+    "boceto_recepcion": ("bocetos", "03_recepcion.png"),
+    "boceto_pacientes": ("bocetos", "04_pacientes.png"),
+    "boceto_agenda": ("bocetos", "05_agenda.png"),
+    "boceto_odontograma": ("bocetos", "06_odontograma.png"),
+    "boceto_caja": ("bocetos", "07_caja.png"),
+    "boceto_reportes": ("bocetos", "08_reportes.png"),
 }
 
 SECCIONES = ("secciones_1_6.md", "secciones_7_12.md", "secciones_13_15.md")
@@ -362,6 +370,8 @@ def ruta_figura(clave):
         return os.path.join(DIAGRAMAS, valor)
     if tipo == "capturas":
         return os.path.join(CAPTURAS, valor)
+    if tipo == "bocetos":
+        return os.path.join(INFORME, "bocetos", valor)
     if tipo == "imagenes":
         return os.path.join(IMAGENES, valor)
     return os.path.join(PROTOTIPOS, valor[0], valor[1])
@@ -682,6 +692,21 @@ def anexos(doc):
         ["Construcción del producto", "4", "39 tablas, 113 pruebas, Javadoc, Excel de ejemplo e informe"],
         ["Sustentación oral", "2", "Demo de M8 y recorrido P1–P6 preparados para la exposición"],
     ], "Cobertura de los criterios de la rúbrica")
+
+    titulo(doc, "Anexo H. Diseños dibujados a mano", 2, salto=False)
+    parrafo(doc, "Antes de construir las pantallas se dibujaron a mano los bocetos de los ocho "
+                 "módulos base. Se conservan como evidencia del análisis y del prototipado: fijan "
+                 "la jerarquía visual, los campos y las acciones principales de cada pantalla.")
+    for clave, leyenda in (
+            ("boceto_login", "Boceto a mano del inicio de sesión"),
+            ("boceto_panel", "Boceto a mano del panel de control"),
+            ("boceto_recepcion", "Boceto a mano de recepción y control de asistencia"),
+            ("boceto_pacientes", "Boceto a mano del padrón de pacientes"),
+            ("boceto_agenda", "Boceto a mano de la agenda"),
+            ("boceto_odontograma", "Boceto a mano de la ficha clínica y el odontograma"),
+            ("boceto_caja", "Boceto a mano de caja y facturación"),
+            ("boceto_reportes", "Boceto a mano de reportes")):
+        figura(doc, clave, leyenda)
 
 
 # ---------------------------------------------------------------- principal

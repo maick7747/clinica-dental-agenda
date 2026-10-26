@@ -151,9 +151,23 @@ La actividad UML del cobro detalla la interacción entre interfaz, controlador y
 
 ## 11.1 Acta de constitución e interesados
 
-El acta formaliza el proyecto, identifica al patrocinador —la dirección del centro— y al director —el autor del trabajo— y declara la justificación: reemplazar el papel por un aplicativo de escritorio con base relacional que elimine la duplicidad de registros y asegure la integridad de la historia y del cobro. Los objetivos cuantificables son reducir la búsqueda y admisión a menos de dos segundos, eliminar los cruces de citas entre consultorios y conciliar el cien por ciento de los cobros al cierre del turno. El criterio de éxito es la aceptación formal tras las pruebas y la validación en vivo.
+- **Nombre del proyecto:** Sistema de Gestión de Atención Odontológica para el Centro Odontológico Dentrix.
+- **Patrocinador (Sponsor):** Dr. Juan Vallejos (Director Médico y Propietario).
+- **Director de Proyecto (Project Manager):** Marc Anthony Berrocal Bernaola.
+- **Justificación técnica:** reemplazar el soporte de papel por un sistema de escritorio nativo en Java con base de datos relacional PostgreSQL, eliminando la duplicidad de registros y asegurando la integridad de las historias clínicas y de los cobros.
+- **Objetivos cuantificables:** reducir el tiempo de búsqueda y admisión de pacientes a menos de 2 segundos.
+- **Objetivos cuantificables:** eliminar el 100 % de los cruces de citas en la agenda entre el Consultorio 01 y el Consultorio 02.
+- **Objetivos cuantificables:** conciliar el 100 % de los cobros en efectivo y pagos por Yape/Plin al cierre de cada turno.
+- **Criterios de éxito:** aceptación formal del aplicativo por parte de los odontólogos propietarios tras completar las pruebas de software.
+- **Riesgos identificados:** resistencia inicial al uso del odontograma digital por costumbre al formato físico, mitigable mediante capacitación técnica guiada.
 
-Los interesados son la dirección y los odontólogos propietarios, que definen el tarifario y validan el flujo clínico; recepción y caja, que operan padrón, agenda, cobro y cierre; los pacientes y tutores, que aceptan el presupuesto y firman el consentimiento sin operar el sistema; el laboratorio externo, que recibe la orden y devuelve el trabajo sujeto a control; el docente del curso, que evalúa la coherencia entre documento, código y sustentación; y el autor, responsable de la construcción y de la evidencia versionada.
+[[TABLA:Aprobaciones formales del Project Charter]]
+| Rol en el Proyecto | Nombre y Apellidos | Representación | Firma de Aprobación |
+| --- | --- | --- | --- |
+| Patrocinador (Sponsor) | Dr. Juan Vallejos | Director Médico - Centro Dentrix | |
+| Director de Proyecto | Marc Anthony Berrocal Bernaola | Estudiante / Líder de Proyecto | |
+
+Nota. Formalización de gobernanza y compromisos del proyecto según PMBOK.
 
 ## 11.2 Estructura de desglose del trabajo y cronograma
 
@@ -208,6 +222,8 @@ El prototipo reúne pantallas navegables que reproducen la operación real, con 
 | M11 | Ejecución | Sesiones, avance y cierre del plan |
 | M12 | Espera y recordatorios | Cola priorizada y registro del aviso |
 | M13 | Laboratorio | Orden, conformidad y lote |
+
+Los diseños dibujados a mano que se usaron para acordar la estructura de estas pantallas se conservan en el **Anexo H**.
 
 ## 12.1 Correcciones antes y después
 
