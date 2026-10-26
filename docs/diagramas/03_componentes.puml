@@ -1,0 +1,36 @@
+@startuml
+skinparam linetype ortho
+
+package "Presentacion" {
+  component "Vistas FXML\n(11 pantallas)" as vistas <<artifact>>
+  component "Controladores\n(13 clases)" as ctl <<controller>>
+}
+
+package "Negocio" {
+  component "Servicios\n(14 clases)" as svc <<service>>
+  component "Reportes Excel (POI)\ny CSV (Guava/Commons)" as rep <<component>>
+}
+
+package "Persistencia" {
+  component "DAOs JDBC\n(22 clases, 21 interfaces)" as daos <<DAO>>
+  component "Pool HikariCP" as pool <<component>>
+}
+
+component "PostgreSQL 18\nbase dentrix / esquema dentrix" as db <<DBMS>>
+component "Logback\nlogs/dentrix.log" as log <<component>>
+
+vistas --> ctl : eventos
+ctl ..> svc : <<use>>
+svc ..> daos : <<use>>\n21 interfaces DAO
+daos --> pool : conexiones
+pool --> db : JDBC :5432
+svc ..> rep : genera CSV/XLSX
+svc ..> log : registra
+daos ..> log : errores SQL
+
+note right of daos
+  Una interfaz por agregado;
+  la implementacion es sustituible
+  (LSP/DIP). SQL solo en esta capa.
+end note
+@enduml

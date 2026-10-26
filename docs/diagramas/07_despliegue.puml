@@ -1,0 +1,32 @@
+@startuml
+skinparam linetype ortho
+
+node "Estacion de trabajo\nWindows 11" <<device>> as pc {
+  node "JVM 25" <<executionEnvironment>> as jvm {
+    artifact "dentrix-dental.jar" as app
+    component "JavaFX 25 + FXML" as fx
+  }
+  artifact "config.properties\n(credenciales locales)" as cfg
+  artifact "logs/dentrix.log" as log
+  artifact "reporte_<periodo>.xlsx" as xlsx
+}
+
+node "Servidor de base de datos\nWindows Server / Linux" <<device>> as srv {
+  node "PostgreSQL 18" <<DBMS>> as pg {
+    artifact "base dentrix\nesquema dentrix" as bd
+  }
+  artifact "backups/*.dump" as bak
+}
+
+app --> fx : inicia
+fx --> cfg : lee conexion
+jvm --> pg : JDBC/TCP 5432
+app --> log : Logback (rotativo)
+app --> xlsx : POI / FileChooser
+pg --> bak : pg_dump
+
+note right of pc
+  Requisitos: JDK 25, JavaFX 25,
+  acceso al puerto 5432.
+end note
+@enduml

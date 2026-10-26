@@ -1,0 +1,24 @@
+@startuml
+|Recepcion|
+start
+:Seleccionar paciente y plan aceptado;
+|Sistema|
+:Listar items cobrables;
+:Tomar monto_neto congelado;
+|Recepcion|
+:Confirmar items y modalidad de pago;
+|Sistema|
+:Crear comprobante en BORRADOR;
+:Agregar items;
+:Confirmar y numerar\nB001-nnnnnn;
+:Registrar pago;
+:Imputar FIFO contra el saldo del item;
+if (Saldo cubierto?) then (si)
+  :Estado de pago PAGADO;
+else (no)
+  :Estado de pago PARCIAL;
+endif
+|Recepcion|
+:Entregar comprobante al paciente;
+stop
+@enduml

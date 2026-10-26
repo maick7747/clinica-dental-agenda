@@ -1,0 +1,145 @@
+@startuml
+skinparam linetype ortho
+skinparam nodesep 16
+skinparam ranksep 24
+
+entity "presupuesto_item\n(ver DER 2)" as pit <<external>>
+entity "cita\n(ver DER 1)" as cita <<external>>
+entity "paciente\n(ver DER 1)" as paciente <<external>>
+entity "tratamiento\n(ver DER 1)" as tratamiento <<external>>
+entity "usuario\n(ver DER 1)" as usuario <<external>>
+
+entity "pago" as pago {
+  id : serial <<PK>>
+  --
+  numero : varchar(12) <<UQ>>
+  tipo : varchar(20)
+  estado : varchar(20)
+  fecha : timestamp
+  paciente_id : int <<FK>>
+  cierre_id : int <<FK>>
+  modalidad : varchar(20)
+  monto : numeric(10,2)
+  saldo_deudor : numeric(10,2)
+  estado_pago : varchar(20)
+  motivo_anulacion : text
+}
+
+entity "comprobante_item" as citem {
+  id : serial <<PK>>
+  --
+  pago_id : int <<FK>>
+  presupuesto_item_id : int <<FK>>
+  descripcion : varchar(160)
+  cantidad : int
+  precio_unitario : numeric(10,2)
+  subtotal : numeric(10,2)
+  afectacion_igv : varchar(10)
+}
+
+entity "imputacion" as imp {
+  id : serial <<PK>>
+  --
+  pago_id : int <<FK>>
+  presupuesto_item_id : int <<FK>>
+  monto : numeric(10,2)
+  fecha : timestamp
+  usuario_id : int <<FK>>
+}
+
+entity "tarifario" as tar {
+  id : serial <<PK>>
+  --
+  version : int <<UQ>>
+  vigencia_desde : date
+  vigencia_hasta : date
+  estado : varchar(20)
+  publicado_por : int <<FK>>
+}
+
+entity "tarifario_item" as titem {
+  id : serial <<PK>>
+  --
+  tarifario_id : int <<FK>>
+  tratamiento_id : int <<FK>>
+  precio : numeric(10,2)
+}
+
+entity "auditoria" as aud {
+  id : bigserial <<PK>>
+  --
+  tabla : varchar(60)
+  operacion : varchar(10)
+  registro_id : varchar(40)
+  usuario_id : int <<FK>>
+  fecha : timestamp
+  datos_antes : jsonb
+  datos_despues : jsonb
+}
+
+entity "cita_historial" as chist {
+  id : serial <<PK>>
+  --
+  cita_id : int <<FK>>
+  estado_anterior : varchar(20)
+  estado_nuevo : varchar(20)
+  motivo : text
+  usuario_id : int <<FK>>
+}
+
+entity "lista_espera" as espera {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  tratamiento_id : int <<FK>>
+  prioridad : int
+  estado : varchar(20)
+  cita_id : int <<FK>>
+  motivo_retiro : text
+}
+
+entity "recordatorio" as rec {
+  id : serial <<PK>>
+  --
+  cita_id : int <<FK>>
+  canal : varchar(20)
+  programado : timestamp
+  enviado : timestamp
+  estado : varchar(20)
+}
+
+entity "consentimiento_datos" as cdatos {
+  id : serial <<PK>>
+  --
+  paciente_id : int <<FK>>
+  version : varchar(10)
+  aceptado : boolean
+  fecha : timestamp
+  medio : varchar(20)
+}
+
+pago ||--o{ citem
+pit ||--o{ citem
+pago ||--o{ imp
+pit ||--o{ imp
+tar ||--o{ titem
+tratamiento ||--o{ titem
+cita ||--o{ chist
+paciente ||--o{ espera
+tratamiento ||--o{ espera
+cita ||--o| espera
+cita ||--o{ rec
+paciente ||--o{ cdatos
+usuario ||--o{ aud
+
+note right of aud
+  Registro append-only por triggers;
+  tabla + registro_id identifican
+  el hecho auditado.
+end note
+legend bottom
+  Modelo v3 - cobranza, agenda y auditoria.
+  El comprobante es el pago emitido (v2); sus items
+  referencian el item del presupuesto.
+endlegend
+@enduml

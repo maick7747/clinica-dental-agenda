@@ -1,0 +1,108 @@
+@startuml
+skinparam linetype ortho
+
+package "model" <<domain>> {
+  class "Paciente" as pac {
+    - id : Integer
+    - codigoHc : String
+    - dni : String
+    - apellidos : String
+    - nombres : String
+    - estado : String
+  }
+  class "Cita" as cit {
+    - id : Integer
+    - fecha : LocalDate
+    - horaInicio : LocalTime
+    - horaFin : LocalTime
+    - tipo : String
+    - estado : String
+  }
+  class "FichaClinica" as fic {
+    - id : Long
+    - fecha : LocalDateTime
+    - motivoConsulta : String
+    - estadoDerivacion : String
+  }
+  class "HallazgoDental" as hal {
+    - id : Long
+    - piezaFdi : String
+    - cara : String
+    - estado : String
+  }
+  class "DiagnosticoCie10" as cie {
+    - codigo : String
+    - descripcion : String
+  }
+  class "Presupuesto" as pre {
+    - id : Long
+    - version : Integer
+    - estado : String
+    - subtotal : BigDecimal
+    - descuento : BigDecimal
+    - total : BigDecimal
+  }
+  class "PresupuestoItem" as pit {
+    - id : Long
+    - piezaFdi : String
+    - fase : Integer
+    - cantidad : Integer
+    - precioCongelado : BigDecimal
+    - montoNeto : BigDecimal
+    - estado : String
+  }
+  class "Enmienda" as enm {
+    - id : Long
+    - numero : Integer
+    - tipo : String
+    - estado : String
+    - fechaFirma : LocalDateTime
+  }
+  class "EjecucionItem" as eje {
+    - id : Long
+    - numeroSesion : Integer
+    - fecha : LocalDateTime
+    - estado : String
+  }
+  class "OrdenLaboratorio" as lab {
+    - id : Long
+    - laboratorio : String
+    - trabajo : String
+    - estado : String
+    - costo : BigDecimal
+  }
+  class "Pago" as pag {
+    - id : Long
+    - numero : String
+    - fecha : LocalDateTime
+    - tipo : String
+    - estado : String
+    - monto : BigDecimal
+    - saldoDeudor : BigDecimal
+    - estadoPago : String
+  }
+  class "Imputacion" as imp {
+    - id : Long
+    - monto : BigDecimal
+    - fecha : LocalDateTime
+  }
+}
+
+pac "1" -- "0..*" cit : agenda
+pac "1" -- "0..*" fic : atiende
+cit "0..1" -- "0..1" fic : origina
+fic "1" *-- "0..*" hal : registra
+fic "1" -- "0..*" cie : diagnostica
+fic "1" -- "0..*" pre : cotiza
+pre "1" *-- "1..*" pit : contiene
+pre "1" -- "0..*" enm : enmienda
+pit "1" -- "0..*" eje : ejecuta
+eje "0..*" -- "0..1" lab : solicita
+pit "1" -- "0..*" imp : imputa
+pag "1" -- "0..*" imp : reparte
+
+legend bottom
+  El precio se congela al aceptar y el monto neto reparte el descuento.
+  El saldo del item se calcula con v_saldo_item (no se almacena).
+endlegend
+@enduml

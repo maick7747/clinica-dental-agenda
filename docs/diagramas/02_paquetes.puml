@@ -1,0 +1,27 @@
+@startuml
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 45
+
+rectangle "Presentacion\n«layer»\nui (FXML + validacion) + controller (13)" as pres
+rectangle "Negocio\n«layer»\nservice (14)" as neg
+rectangle "Persistencia\n«layer»\ndao (21 interfaces) + dao.impl (22 JDBC)" as per
+rectangle "Dominio\n«domain»\nmodel (36) + dto (9)" as dom
+rectangle "Transversal\n«cross-cutting»\nutil (6) + excepcion" as tra
+rectangle "Infraestructura\n«infrastructure»\nconfig (AppContext, pool, sesion)" as inf
+
+pres ..> neg
+neg ..> per
+per ..> inf
+neg ..> dom
+pres ..> tra
+neg ..> tra
+per ..> tra
+
+legend bottom
+  MVC: ui + controller (V/C) | service (logica) | model + dto (M)
+  DAO: una interfaz por agregado y su implementacion JDBC (DIP).
+  SRP: reglas de negocio y transacciones fuera de la UI.
+  UML 2.5 (ISO/IEC 19505) - diagrama de paquetes por capas.
+endlegend
+@enduml
