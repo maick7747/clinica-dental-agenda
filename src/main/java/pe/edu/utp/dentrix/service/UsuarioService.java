@@ -5,6 +5,8 @@ import pe.edu.utp.dentrix.dao.UsuarioDAO;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Rol;
 import pe.edu.utp.dentrix.model.Usuario;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 import pe.edu.utp.dentrix.util.PasswordUtil;
 
 import java.sql.SQLException;
@@ -15,21 +17,26 @@ public class UsuarioService {
 
     private final UsuarioDAO usuarioDAO;
     private final RolDAO rolDAO;
+    private final Autorizador autorizador;
 
-    public UsuarioService(UsuarioDAO usuarioDAO, RolDAO rolDAO) {
+    public UsuarioService(UsuarioDAO usuarioDAO, RolDAO rolDAO, Autorizador autorizador) {
         this.usuarioDAO = usuarioDAO;
         this.rolDAO = rolDAO;
+        this.autorizador = autorizador;
     }
 
     public List<Usuario> listar() throws DentrixException {
+        autorizador.exigir(Accion.USUARIO_VER);
         return usuarioDAO.listarTodos();
     }
 
     public List<Rol> listarRoles() throws DentrixException {
+        autorizador.exigir(Accion.USUARIO_VER);
         return rolDAO.listarTodos();
     }
 
     public Usuario registrar(Usuario usuario, String clavePlana) throws DentrixException {
+        autorizador.exigir(Accion.USUARIO_GESTIONAR);
         validarBase(usuario);
         validarClaveNueva(clavePlana);
         if (usuarioDAO.buscarPorUsername(usuario.getUsername()).isPresent()) {
@@ -51,6 +58,7 @@ public class UsuarioService {
     }
 
     public Usuario editar(Usuario usuario) throws DentrixException {
+        autorizador.exigir(Accion.USUARIO_GESTIONAR);
         validarBase(usuario);
         if (usuario.getId() == null) {
             throw new DentrixException("El usuario a editar no tiene identificador.");
@@ -76,6 +84,7 @@ public class UsuarioService {
     }
 
     public void cambiarClave(Integer usuarioId, String claveNueva) throws DentrixException {
+        autorizador.exigir(Accion.USUARIO_GESTIONAR);
         if (usuarioId == null) {
             throw new DentrixException("El usuario de la clave no está identificado.");
         }
@@ -95,6 +104,7 @@ public class UsuarioService {
     }
 
     public void cambiarEstado(Integer usuarioId, String nuevoEstado) throws DentrixException {
+        autorizador.exigir(Accion.USUARIO_GESTIONAR);
         if (usuarioId == null) {
             throw new DentrixException("El usuario no está identificado.");
         }

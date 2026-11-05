@@ -102,9 +102,17 @@ public class EnmiendaDAOImpl implements EnmiendaDAO {
 
     @Override
     public Optional<Enmienda> buscarPorId(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar la enmienda.", e);
+        }
+    }
+
+    @Override
+    public Optional<Enmienda> buscarPorId(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM enmienda e WHERE e.id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -157,10 +165,18 @@ public class EnmiendaDAOImpl implements EnmiendaDAO {
 
     @Override
     public Long insertarItem(EnmiendaItem item) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertarItem(cn, item);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el detalle de la enmienda.", e);
+        }
+    }
+
+    @Override
+    public Long insertarItem(Connection cn, EnmiendaItem item) throws DentrixException {
         String sql = "INSERT INTO enmienda_item (enmienda_id, presupuesto_item_id, accion, motivo) "
                 + "VALUES (?, ?, ?::accion_enmienda, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, item.getEnmiendaId());
             ps.setObject(2, item.getPresupuestoItemId());
             ps.setString(3, item.getAccion());
@@ -181,11 +197,19 @@ public class EnmiendaDAOImpl implements EnmiendaDAO {
 
     @Override
     public List<EnmiendaItem> listarItems(Long enmiendaId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarItems(cn, enmiendaId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los items de la enmienda.", e);
+        }
+    }
+
+    @Override
+    public List<EnmiendaItem> listarItems(Connection cn, Long enmiendaId) throws DentrixException {
         String sql = "SELECT " + COLUMNAS_ITEM + DESDE_ITEM
                 + " WHERE ei.enmienda_id = ? ORDER BY ei.id";
         List<EnmiendaItem> items = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, enmiendaId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -201,10 +225,19 @@ public class EnmiendaDAOImpl implements EnmiendaDAO {
     @Override
     public void actualizarFirma(Long id, String nombre, String documento, String rol, String hash)
             throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            actualizarFirma(cn, id, nombre, documento, rol, hash);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar la firma de la enmienda.", e);
+        }
+    }
+
+    @Override
+    public void actualizarFirma(Connection cn, Long id, String nombre, String documento, String rol,
+            String hash) throws DentrixException {
         String sql = "UPDATE enmienda SET firmante_nombre = ?, firmante_documento = ?, "
                 + "firmante_rol = ?, firma_hash = ? WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, nombre);
             ps.setObject(2, documento);
             ps.setObject(3, rol);
@@ -220,9 +253,17 @@ public class EnmiendaDAOImpl implements EnmiendaDAO {
 
     @Override
     public void firmar(Long enmiendaId, Integer usuarioId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            firmar(cn, enmiendaId, usuarioId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo firmar la enmienda.", e);
+        }
+    }
+
+    @Override
+    public void firmar(Connection cn, Long enmiendaId, Integer usuarioId) throws DentrixException {
         String sql = "SELECT firmar_enmienda(?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, enmiendaId);
             ps.setObject(2, usuarioId);
             ps.execute();

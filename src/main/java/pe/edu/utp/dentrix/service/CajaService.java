@@ -1,5 +1,6 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.CierreCajaDAO;
 import pe.edu.utp.dentrix.dao.ComprobanteDAO;
 import pe.edu.utp.dentrix.dao.FichaClinicaDAO;
@@ -18,10 +19,13 @@ import pe.edu.utp.dentrix.model.Pago;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
 import pe.edu.utp.dentrix.model.Tratamiento;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 import pe.edu.utp.dentrix.util.PiezaFdi;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,11 +57,22 @@ public class CajaService {
     private final PresupuestoDAO presupuestoDAO;
     private final ComprobanteDAO comprobanteDAO;
     private final TarifarioService tarifario;
+    private final UnidadDeTrabajo unidadDeTrabajo;
+    private final Autorizador autorizador;
 
     public CajaService(PagoDAO pagoDAO, CierreCajaDAO cierreCajaDAO, PacienteDAO pacienteDAO,
                        TratamientoDAO tratamientoDAO, FichaClinicaDAO fichaClinicaDAO,
                        PresupuestoDAO presupuestoDAO, TarifarioService tarifario,
-                       ComprobanteDAO comprobanteDAO) {
+                       ComprobanteDAO comprobanteDAO, Autorizador autorizador) {
+        this(pagoDAO, cierreCajaDAO, pacienteDAO, tratamientoDAO, fichaClinicaDAO, presupuestoDAO,
+                tarifario, comprobanteDAO, new UnidadDeTrabajo(), autorizador);
+    }
+
+    public CajaService(PagoDAO pagoDAO, CierreCajaDAO cierreCajaDAO, PacienteDAO pacienteDAO,
+                       TratamientoDAO tratamientoDAO, FichaClinicaDAO fichaClinicaDAO,
+                       PresupuestoDAO presupuestoDAO, TarifarioService tarifario,
+                       ComprobanteDAO comprobanteDAO, UnidadDeTrabajo unidadDeTrabajo,
+                       Autorizador autorizador) {
         this.pagoDAO = pagoDAO;
         this.cierreCajaDAO = cierreCajaDAO;
         this.pacienteDAO = pacienteDAO;
@@ -66,6 +81,8 @@ public class CajaService {
         this.presupuestoDAO = presupuestoDAO;
         this.comprobanteDAO = comprobanteDAO;
         this.tarifario = tarifario;
+        this.unidadDeTrabajo = unidadDeTrabajo;
+        this.autorizador = autorizador;
     }
 
     /**
@@ -84,10 +101,21 @@ public class CajaService {
      */
     public Pago crearBorrador(Integer pacienteId, Long fichaId, Integer usuarioCajaId, Long cierreId)
             throws DentrixException {
+        autorizador.exigir(Accion.CAJA_COBRAR);
+        try {
+            return unidadDeTrabajo.ejecutar(cn ->
+                    crearBorrador(cn, pacienteId, fichaId, usuarioCajaId, cierreId));
+        } catch (DentrixException e) {
+            throw traducir(e);
+        }
+    }
+
+    private Pago crearBorrador(Connection cn, Integer pacienteId, Long fichaId, Integer usuarioCajaId,
+                               Long cierreId) throws DentrixException {
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio para crear el comprobante");
         }
-        pacienteDAO.buscarPorId(pacienteId)
+        pacienteDAO.buscarPorId(cn, pacienteId)
                 .orElseThrow(() -> new DentrixException("Paciente no encontrado"));
         if (usuarioCajaId == null) {
             throw new DentrixException("El usuario de caja es obligatorio para crear el comprobante");
@@ -107,12 +135,8 @@ public class CajaService {
         pago.setMonto(BigDecimal.ZERO);
         pago.setSaldoDeudor(BigDecimal.ZERO);
         pago.setEstadoPago("PENDIENTE");
-        try {
-            pago.setId(comprobanteDAO.crearBorrador(pago));
-        } catch (DentrixException e) {
-            throw traducir(e);
-        }
-        return pagoDAO.buscarPorId(pago.getId())
+        pago.setId(comprobanteDAO.crearBorrador(cn, pago));
+        return pagoDAO.buscarPorId(cn, pago.getId())
                 .orElseThrow(() -> new DentrixException("No se pudo releer el borrador creado"));
     }
 
@@ -138,10 +162,22 @@ public class CajaService {
     public ComprobanteItem agregarItem(Long borradorId, Long presupuestoItemId, String descripcion,
                                        BigDecimal cantidad, BigDecimal precioUnitario)
             throws DentrixException {
+        autorizador.exigir(Accion.CAJA_COBRAR);
+        try {
+            return unidadDeTrabajo.ejecutar(cn ->
+                    agregarItem(cn, borradorId, presupuestoItemId, descripcion, cantidad, precioUnitario));
+        } catch (DentrixException e) {
+            throw traducir(e);
+        }
+    }
+
+    private ComprobanteItem agregarItem(Connection cn, Long borradorId, Long presupuestoItemId,
+                                        String descripcion, BigDecimal cantidad, BigDecimal precioUnitario)
+            throws DentrixException {
         if (borradorId == null) {
             throw new DentrixException("El comprobante en borrador es obligatorio");
         }
-        Pago documento = pagoDAO.buscarPorId(borradorId)
+        Pago documento = pagoDAO.buscarPorId(cn, borradorId)
                 .orElseThrow(() -> new DentrixException("Comprobante no encontrado: " + borradorId));
         if (!"BORRADOR".equals(documento.getEstado())) {
             throw new DentrixException("El comprobante " + borradorId + " esta " + documento.getEstado()
@@ -156,17 +192,18 @@ public class CajaService {
         String texto = descripcion == null ? "" : descripcion.trim();
         BigDecimal precio = precioUnitario;
         if (presupuestoItemId != null) {
-            PresupuestoItem item = presupuestoDAO.buscarItem(presupuestoItemId)
+            PresupuestoItem item = presupuestoDAO.buscarItem(cn, presupuestoItemId)
                     .orElseThrow(() -> new DentrixException(
                             "Item del presupuesto no encontrado: " + presupuestoItemId));
-            Presupuesto presupuesto = presupuestoDAO.buscarPorId(item.getPresupuestoId())
+            Presupuesto presupuesto = presupuestoDAO.buscarPorId(cn, item.getPresupuestoId())
                     .orElseThrow(() -> new DentrixException(
                             "Presupuesto no encontrado: " + item.getPresupuestoId()));
             if (!"ACEPTADO".equals(presupuesto.getEstado())) {
                 throw new DentrixException("El presupuesto " + presupuesto.getId() + " esta en "
                         + presupuesto.getEstado() + "; solo se cobran items de un presupuesto ACEPTADO");
             }
-            if (presupuestoDAO.estaFacturado(item.getId())) {
+            if (presupuestoDAO.estaFacturado(cn, item.getId())
+                    || yaEstaEnElDetalle(cn, borradorId, item.getId())) {
                 throw new DentrixException("El item " + item.getId() + " ya fue facturado");
             }
             if (texto.isEmpty()) {
@@ -190,17 +227,23 @@ public class CajaService {
         item.setCantidad(cantidad);
         item.setPrecioUnitario(precio);
         item.setAfectacionIgv("10");
-        try {
-            Long id = comprobanteDAO.insertarItem(item);
-            for (ComprobanteItem guardado : comprobanteDAO.listarItems(borradorId)) {
-                if (id.equals(guardado.getId())) {
-                    return guardado;
-                }
+        Long id = comprobanteDAO.insertarItem(cn, item);
+        for (ComprobanteItem guardado : comprobanteDAO.listarItems(cn, borradorId)) {
+            if (id.equals(guardado.getId())) {
+                return guardado;
             }
-            throw new DentrixException("No se pudo releer el item del comprobante");
-        } catch (DentrixException e) {
-            throw traducir(e);
         }
+        throw new DentrixException("No se pudo releer el item del comprobante");
+    }
+
+    private boolean yaEstaEnElDetalle(Connection cn, Long borradorId, Long presupuestoItemId)
+            throws DentrixException {
+        for (ComprobanteItem existente : comprobanteDAO.listarItems(cn, borradorId)) {
+            if (presupuestoItemId.equals(existente.getPresupuestoItemId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -218,30 +261,37 @@ public class CajaService {
      *         operacion, o si falla la actualizacion
      */
     public Pago confirmar(Long borradorId, String modalidad, String operacionRef) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_COBRAR);
+        try {
+            return unidadDeTrabajo.ejecutar(cn -> confirmar(cn, borradorId, modalidad, operacionRef));
+        } catch (DentrixException e) {
+            throw traducir(e);
+        }
+    }
+
+    private Pago confirmar(Connection cn, Long borradorId, String modalidad, String operacionRef)
+            throws DentrixException {
         if (borradorId == null) {
             throw new DentrixException("El comprobante en borrador es obligatorio");
         }
-        Pago documento = pagoDAO.buscarPorId(borradorId)
+        Pago documento = pagoDAO.buscarPorId(cn, borradorId)
                 .orElseThrow(() -> new DentrixException("Comprobante no encontrado: " + borradorId));
         if (!"BORRADOR".equals(documento.getEstado())) {
             throw new DentrixException("El comprobante " + borradorId + " esta " + documento.getEstado()
                     + "; solo se confirma un BORRADOR");
         }
-        if (comprobanteDAO.listarItems(borradorId).isEmpty()) {
+        if (comprobanteDAO.listarItems(cn, borradorId).isEmpty()) {
             throw new DentrixException("El comprobante " + borradorId
                     + " no tiene items; no se puede confirmar");
         }
         String mod = validarModalidad(modalidad, operacionRef);
-        documento.setNumero(comprobanteDAO.siguienteNumero("B001"));
+        comprobanteDAO.bloquearSerie(cn, "B001");
+        documento.setNumero(comprobanteDAO.siguienteNumero(cn, "B001"));
         documento.setModalidad(mod);
         documento.setOperacionRef(operacionRef);
         documento.setEstado("EMITIDO");
-        try {
-            pagoDAO.actualizar(documento);
-        } catch (DentrixException e) {
-            throw traducir(e);
-        }
-        return pagoDAO.buscarPorId(borradorId)
+        pagoDAO.actualizar(cn, documento);
+        return pagoDAO.buscarPorId(cn, borradorId)
                 .orElseThrow(() -> new DentrixException("No se pudo releer el comprobante emitido"));
     }
 
@@ -259,6 +309,7 @@ public class CajaService {
      *         operacion
      */
     public void anular(Long pagoId, String motivo, Integer usuarioId) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_ANULAR);
         if (pagoId == null) {
             throw new DentrixException("El comprobante a anular es obligatorio");
         }
@@ -290,6 +341,7 @@ public class CajaService {
      *         falla la consulta
      */
     public List<ComprobanteItem> itemsComprobante(Long pagoId) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_VER);
         if (pagoId == null) {
             throw new DentrixException("El comprobante es obligatorio");
         }
@@ -322,6 +374,7 @@ public class CajaService {
     public Pago emitirBoleta(Integer pacienteId, String modalidad, String operacionRef, Long fichaId,
                              Integer odontologoId, Integer usuarioCajaId, Long cierreId,
                              List<LineaBoleta> lineas) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_COBRAR);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio para emitir la boleta");
         }
@@ -432,21 +485,24 @@ public class CajaService {
                 detalles.add(detalle);
             }
         }
-        Pago borrador = crearBorrador(pacienteId, fichaFinal, usuarioCajaId, cierreId);
-        if (odontologoId != null) {
-            Pago guardado = pagoDAO.buscarPorId(borrador.getId()).orElse(borrador);
-            guardado.setOdontologoId(odontologoId);
-            try {
-                pagoDAO.actualizar(guardado);
-            } catch (DentrixException e) {
-                throw traducir(e);
-            }
+        Long fichaBoleta = fichaFinal;
+        try {
+            return unidadDeTrabajo.ejecutar(cn -> {
+                Pago borrador = crearBorrador(cn, pacienteId, fichaBoleta, usuarioCajaId, cierreId);
+                if (odontologoId != null) {
+                    Pago guardado = pagoDAO.buscarPorId(cn, borrador.getId()).orElse(borrador);
+                    guardado.setOdontologoId(odontologoId);
+                    pagoDAO.actualizar(cn, guardado);
+                }
+                for (ComprobanteItem detalle : detalles) {
+                    agregarItem(cn, borrador.getId(), detalle.getPresupuestoItemId(),
+                            detalle.getDescripcion(), detalle.getCantidad(), detalle.getPrecioUnitario());
+                }
+                return confirmar(cn, borrador.getId(), mod, operacionRef);
+            });
+        } catch (DentrixException e) {
+            throw traducir(e);
         }
-        for (ComprobanteItem detalle : detalles) {
-            agregarItem(borrador.getId(), detalle.getPresupuestoItemId(), detalle.getDescripcion(),
-                    detalle.getCantidad(), detalle.getPrecioUnitario());
-        }
-        return confirmar(borrador.getId(), mod, operacionRef);
     }
 
     /**
@@ -469,74 +525,79 @@ public class CajaService {
      */
     public Pago registrarAbono(Long documentoId, BigDecimal monto, String modalidad, String operacionRef,
                                Integer usuarioCajaId) throws DentrixException {
-        Pago documento = pagoDAO.buscarPorId(documentoId)
-                .orElseThrow(() -> new DentrixException("Documento de pago no encontrado"));
-        if (documento.getPagoOrigenId() != null) {
-            throw new DentrixException("El id " + documentoId
-                    + " corresponde a un abono; el abono debe apuntar a la boleta (RF-08)");
-        }
-        if ("BORRADOR".equals(documento.getEstado()) || "ANULADO".equals(documento.getEstado())) {
-            throw new DentrixException("El documento " + documentoId + " esta " + documento.getEstado()
-                    + "; solo se abona sobre un comprobante EMITIDO");
-        }
-        if (usuarioCajaId == null) {
-            throw new DentrixException("El usuario de caja es obligatorio para registrar el abono");
-        }
-        if (monto == null || monto.signum() <= 0) {
-            throw new DentrixException("El monto del abono debe ser mayor a 0 (RF-08)");
-        }
-        String mod = validarModalidad(modalidad, operacionRef);
-        if (!"PENDIENTE".equals(documento.getEstadoPago()) && !"PARCIAL".equals(documento.getEstadoPago())) {
-            throw new DentrixException("El documento " + documento.getNumero()
-                    + " no admite abonos porque su estado de pago es " + documento.getEstadoPago() + " (RF-08)");
-        }
-        if (monto.compareTo(documento.getSaldoDeudor()) > 0) {
-            throw new DentrixException("RF-08: el abono excede el saldo pendiente (monto S/ " + monto
-                    + " sobre saldo S/ " + documento.getSaldoDeudor() + ")");
-        }
-        Pago abono = new Pago();
-        abono.setNumero(null);
-        abono.setTipo("BOLETA");
-        abono.setEstado("EMITIDO");
-        abono.setPagoOrigenId(documentoId);
-        abono.setFecha(LocalDateTime.now());
-        abono.setPacienteId(documento.getPacienteId());
-        abono.setUsuarioCajaId(usuarioCajaId);
-        abono.setCierreId(documento.getCierreId());
-        abono.setModalidad(mod);
-        abono.setOperacionRef(operacionRef);
-        abono.setSubtotal(BigDecimal.ZERO);
-        abono.setIgv(BigDecimal.ZERO);
-        abono.setMonto(monto);
-        abono.setSaldoDeudor(BigDecimal.ZERO);
-        abono.setEstadoPago("PENDIENTE");
-        List<ItemFacturado> facturados = pagoDAO.listarItemsFacturados(documentoId);
-        List<Imputacion> imputaciones = new ArrayList<>();
-        BigDecimal restante = monto;
-        for (ItemFacturado item : facturados) {
-            if (restante.signum() <= 0) {
-                break;
-            }
-            BigDecimal ya = presupuestoDAO.imputadoDeItem(item.presupuestoItemId());
-            BigDecimal saldo = item.monto().subtract(ya == null ? BigDecimal.ZERO : ya);
-            if (saldo.signum() <= 0) {
-                continue;
-            }
-            BigDecimal asignado = restante.min(saldo);
-            imputaciones.add(new Imputacion(item.presupuestoItemId(), asignado));
-            restante = restante.subtract(asignado);
-        }
+        autorizador.exigir(Accion.CAJA_COBRAR);
         try {
-            if (imputaciones.isEmpty()) {
-                abono.setId((long) pagoDAO.insertar(abono));
-            } else {
-                abono.setId(pagoDAO.insertarConImputaciones(abono, imputaciones, usuarioCajaId));
-            }
+            return unidadDeTrabajo.ejecutar(cn -> {
+                Pago documento = pagoDAO.buscarPorId(cn, documentoId)
+                        .orElseThrow(() -> new DentrixException("Documento de pago no encontrado"));
+                if (documento.getPagoOrigenId() != null) {
+                    throw new DentrixException("El id " + documentoId
+                            + " corresponde a un abono; el abono debe apuntar a la boleta (RF-08)");
+                }
+                if ("BORRADOR".equals(documento.getEstado()) || "ANULADO".equals(documento.getEstado())) {
+                    throw new DentrixException("El documento " + documentoId + " esta " + documento.getEstado()
+                            + "; solo se abona sobre un comprobante EMITIDO");
+                }
+                if (usuarioCajaId == null) {
+                    throw new DentrixException("El usuario de caja es obligatorio para registrar el abono");
+                }
+                if (monto == null || monto.signum() <= 0) {
+                    throw new DentrixException("El monto del abono debe ser mayor a 0 (RF-08)");
+                }
+                String mod = validarModalidad(modalidad, operacionRef);
+                if (!"PENDIENTE".equals(documento.getEstadoPago())
+                        && !"PARCIAL".equals(documento.getEstadoPago())) {
+                    throw new DentrixException("El documento " + documento.getNumero()
+                            + " no admite abonos porque su estado de pago es " + documento.getEstadoPago()
+                            + " (RF-08)");
+                }
+                if (monto.compareTo(documento.getSaldoDeudor()) > 0) {
+                    throw new DentrixException("RF-08: el abono excede el saldo pendiente (monto S/ " + monto
+                            + " sobre saldo S/ " + documento.getSaldoDeudor() + ")");
+                }
+                Pago abono = new Pago();
+                abono.setNumero(null);
+                abono.setTipo("BOLETA");
+                abono.setEstado("EMITIDO");
+                abono.setPagoOrigenId(documentoId);
+                abono.setFecha(LocalDateTime.now());
+                abono.setPacienteId(documento.getPacienteId());
+                abono.setUsuarioCajaId(usuarioCajaId);
+                abono.setCierreId(documento.getCierreId());
+                abono.setModalidad(mod);
+                abono.setOperacionRef(operacionRef);
+                abono.setSubtotal(BigDecimal.ZERO);
+                abono.setIgv(BigDecimal.ZERO);
+                abono.setMonto(monto);
+                abono.setSaldoDeudor(BigDecimal.ZERO);
+                abono.setEstadoPago("PENDIENTE");
+                List<ItemFacturado> facturados = pagoDAO.listarItemsFacturados(cn, documentoId);
+                List<Imputacion> imputaciones = new ArrayList<>();
+                BigDecimal restante = monto;
+                for (ItemFacturado item : facturados) {
+                    if (restante.signum() <= 0) {
+                        break;
+                    }
+                    BigDecimal ya = presupuestoDAO.imputadoDeItem(cn, item.presupuestoItemId());
+                    BigDecimal saldo = item.monto().subtract(ya == null ? BigDecimal.ZERO : ya);
+                    if (saldo.signum() <= 0) {
+                        continue;
+                    }
+                    BigDecimal asignado = restante.min(saldo);
+                    imputaciones.add(new Imputacion(item.presupuestoItemId(), asignado));
+                    restante = restante.subtract(asignado);
+                }
+                if (imputaciones.isEmpty()) {
+                    abono.setId(pagoDAO.insertar(cn, abono));
+                } else {
+                    abono.setId(pagoDAO.insertarConImputaciones(cn, abono, imputaciones, usuarioCajaId));
+                }
+                return pagoDAO.buscarPorId(cn, abono.getId())
+                        .orElseThrow(() -> new DentrixException("No se pudo releer el abono registrado"));
+            });
         } catch (DentrixException e) {
             throw traducir(e);
         }
-        return pagoDAO.buscarPorId(abono.getId())
-                .orElseThrow(() -> new DentrixException("No se pudo releer el abono registrado"));
     }
 
     /**
@@ -548,6 +609,7 @@ public class CajaService {
      *         la consulta
      */
     public List<Pago> boletasDelDia(LocalDate fecha) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_VER);
         if (fecha == null) {
             throw new DentrixException("La fecha de las boletas es obligatoria");
         }
@@ -565,6 +627,7 @@ public class CajaService {
      *         existe esa boleta o si falla la consulta
      */
     public Pago buscarBoleta(String numero) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_VER);
         if (numero == null || numero.isBlank()) {
             throw new DentrixException("El numero de la boleta es obligatorio");
         }
@@ -580,6 +643,7 @@ public class CajaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<Pago> abonosDe(Long documentoId) throws DentrixException {
+        autorizador.exigir(Accion.CAJA_VER);
         return pagoDAO.listarAbonos(documentoId);
     }
 
@@ -601,6 +665,7 @@ public class CajaService {
      */
     public CierreCaja abrirCierre(LocalDate fecha, String turno, Integer cajeroId,
                                   BigDecimal fondoInicial) throws DentrixException {
+        autorizador.exigir(Accion.CIERRE_CAJA);
         if (fecha == null) {
             throw new DentrixException("La fecha del cierre es obligatoria");
         }
@@ -612,36 +677,38 @@ public class CajaService {
         if (fondo.signum() < 0) {
             throw new DentrixException("El fondo inicial no puede ser negativo");
         }
-        if (cierreCajaDAO.buscarPorFechaYTurno(fecha, t).isPresent()) {
-            throw new DentrixException("Ya existe un cierre para esa fecha y turno");
-        }
-        CierreCaja cierre = new CierreCaja();
-        cierre.setFecha(fecha);
-        cierre.setTurno(t);
-        cierre.setCajeroId(cajeroId);
-        cierre.setFondoInicial(BigDecimal.ZERO);
-        cierre.setHistorialFondos("[]");
-        cierre.setEfectivoSistema(BigDecimal.ZERO);
-        cierre.setBilleterasSistema(BigDecimal.ZERO);
-        cierre.setTotalSistema(BigDecimal.ZERO);
-        cierre.setEfectivoContado(null);
-        cierre.setTolerancia(BigDecimal.ONE);
-        cierre.setMotivoDiferencia(null);
-        cierre.setEstado("ABIERTO");
-        cierre.setActaGenerada(false);
         try {
-            cierreCajaDAO.insertar(cierre);
+            return unidadDeTrabajo.ejecutar(cn -> {
+                if (cierreCajaDAO.buscarPorFechaYTurno(cn, fecha, t).isPresent()) {
+                    throw new DentrixException("Ya existe un cierre para esa fecha y turno");
+                }
+                CierreCaja cierre = new CierreCaja();
+                cierre.setFecha(fecha);
+                cierre.setTurno(t);
+                cierre.setCajeroId(cajeroId);
+                cierre.setFondoInicial(BigDecimal.ZERO);
+                cierre.setHistorialFondos("[]");
+                cierre.setEfectivoSistema(BigDecimal.ZERO);
+                cierre.setBilleterasSistema(BigDecimal.ZERO);
+                cierre.setTotalSistema(BigDecimal.ZERO);
+                cierre.setEfectivoContado(null);
+                cierre.setTolerancia(BigDecimal.ONE);
+                cierre.setMotivoDiferencia(null);
+                cierre.setEstado("ABIERTO");
+                cierre.setActaGenerada(false);
+                cierreCajaDAO.insertar(cn, cierre);
+                CierreCaja abierto = cierreCajaDAO.buscarPorId(cn, cierre.getId())
+                        .orElseThrow(() -> new DentrixException(
+                                "Cierre de caja no encontrado: " + cierre.getId()));
+                abierto.setFondoInicial(fondo);
+                cierreCajaDAO.actualizar(cn, abierto);
+                return cierreCajaDAO.buscarPorId(cn, cierre.getId())
+                        .orElseThrow(() -> new DentrixException(
+                                "Cierre de caja no encontrado: " + cierre.getId()));
+            });
         } catch (DentrixException e) {
             throw traducir(e);
         }
-        CierreCaja abierto = cierrePorId(cierre.getId());
-        abierto.setFondoInicial(fondo);
-        try {
-            cierreCajaDAO.actualizar(abierto);
-        } catch (DentrixException e) {
-            throw traducir(e);
-        }
-        return cierrePorId(cierre.getId());
     }
 
     /**
@@ -653,6 +720,7 @@ public class CajaService {
      *         cierre para esa fecha o si falla la consulta
      */
     public CierreCaja buscarCierre(LocalDate fecha) throws DentrixException {
+        autorizador.exigir(Accion.CIERRE_CAJA);
         if (fecha == null) {
             throw new DentrixException("La fecha del cierre es obligatoria");
         }
@@ -671,6 +739,7 @@ public class CajaService {
      *         actualizacion
      */
     public CierreCaja cambiarFondo(Long cierreId, BigDecimal nuevoFondo) throws DentrixException {
+        autorizador.exigir(Accion.CIERRE_CAJA);
         CierreCaja cierre = cierrePorId(cierreId);
         if (!"ABIERTO".equals(cierre.getEstado())) {
             throw new DentrixException("Solo se cambia el fondo de un cierre en estado ABIERTO; el estado actual es "
@@ -704,6 +773,7 @@ public class CajaService {
      */
     public CierreCaja consolidar(Long cierreId, BigDecimal efectivoContado, Integer usuarioId)
             throws DentrixException {
+        autorizador.exigir(Accion.CIERRE_CAJA);
         return consolidar(cierreId, efectivoContado, null, null, usuarioId);
     }
 
@@ -729,6 +799,7 @@ public class CajaService {
     public CierreCaja consolidar(Long cierreId, BigDecimal efectivoContado, BigDecimal tolerancia,
                                  String motivoDiferencia, Integer usuarioId)
             throws DentrixException {
+        autorizador.exigir(Accion.CIERRE_CAJA);
         CierreCaja cierre = cierrePorId(cierreId);
         if (!"ABIERTO".equals(cierre.getEstado())) {
             throw new DentrixException("Solo se consolida un cierre en estado ABIERTO; el estado actual es "
@@ -780,6 +851,7 @@ public class CajaService {
      *         estado no es CONSOLIDADO o si falla la actualizacion
      */
     public void marcarActaGenerada(Long cierreId) throws DentrixException {
+        autorizador.exigir(Accion.CIERRE_CAJA);
         CierreCaja cierre = cierrePorId(cierreId);
         if (!"CONSOLIDADO".equals(cierre.getEstado())) {
             throw new DentrixException("El acta solo se marca en un cierre CONSOLIDADO; el estado actual es "

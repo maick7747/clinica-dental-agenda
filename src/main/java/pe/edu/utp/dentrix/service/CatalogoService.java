@@ -9,6 +9,8 @@ import pe.edu.utp.dentrix.model.Configuracion;
 import pe.edu.utp.dentrix.model.Consultorio;
 import pe.edu.utp.dentrix.model.DiagnosticoCie10;
 import pe.edu.utp.dentrix.model.Tratamiento;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -23,26 +25,32 @@ public class CatalogoService {
     private final DiagnosticoCie10DAO diagnosticoCie10DAO;
     private final ConsultorioDAO consultorioDAO;
     private final ConfiguracionDAO configuracionDAO;
+    private final Autorizador autorizador;
 
     public CatalogoService(TratamientoDAO tratamientoDAO,
                            DiagnosticoCie10DAO diagnosticoCie10DAO,
                            ConsultorioDAO consultorioDAO,
-                           ConfiguracionDAO configuracionDAO) {
+                           ConfiguracionDAO configuracionDAO,
+                           Autorizador autorizador) {
         this.tratamientoDAO = tratamientoDAO;
         this.diagnosticoCie10DAO = diagnosticoCie10DAO;
         this.consultorioDAO = consultorioDAO;
         this.configuracionDAO = configuracionDAO;
+        this.autorizador = autorizador;
     }
 
     public List<Tratamiento> listarTratamientos() throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return tratamientoDAO.listarTodos();
     }
 
     public List<Tratamiento> listarTratamientosActivos() throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return tratamientoDAO.listarActivos();
     }
 
     public Tratamiento registrarTratamiento(Tratamiento tratamiento) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         validarTratamiento(tratamiento);
         if (tratamientoDAO.buscarPorCodigo(tratamiento.getCodigo()).isPresent()) {
             throw new DentrixException("Ya existe un tratamiento con el código " + tratamiento.getCodigo());
@@ -62,6 +70,7 @@ public class CatalogoService {
     }
 
     public Tratamiento editarTratamiento(Tratamiento tratamiento) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         validarTratamiento(tratamiento);
         if (tratamiento.getId() == null) {
             throw new DentrixException("El tratamiento a editar no tiene identificador.");
@@ -83,6 +92,7 @@ public class CatalogoService {
     }
 
     public void inactivarTratamiento(Integer id) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         Tratamiento tratamiento = tratamientoDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("No existe el tratamiento a inactivar."));
         tratamiento.setEstado("INACTIVO");
@@ -96,6 +106,7 @@ public class CatalogoService {
     }
 
     public void eliminarTratamiento(Integer id) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         try {
             if (!tratamientoDAO.eliminar(id)) {
                 throw new DentrixException("No existe el tratamiento a eliminar.");
@@ -108,14 +119,17 @@ public class CatalogoService {
     }
 
     public List<DiagnosticoCie10> listarDiagnosticos() throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return diagnosticoCie10DAO.listarTodos();
     }
 
     public List<DiagnosticoCie10> listarDiagnosticosFrecuentes() throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return diagnosticoCie10DAO.listarFrecuentes();
     }
 
     public DiagnosticoCie10 registrarDiagnostico(DiagnosticoCie10 diagnostico) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         validarDiagnostico(diagnostico);
         if (diagnosticoCie10DAO.buscarPorCodigo(diagnostico.getCodigo()).isPresent()) {
             throw new DentrixException("Ya existe un diagnóstico CIE-10 con el código " + diagnostico.getCodigo());
@@ -131,6 +145,7 @@ public class CatalogoService {
     }
 
     public DiagnosticoCie10 editarDiagnostico(DiagnosticoCie10 diagnostico) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         validarDiagnostico(diagnostico);
         try {
             if (!diagnosticoCie10DAO.actualizar(diagnostico)) {
@@ -145,6 +160,7 @@ public class CatalogoService {
     }
 
     public void eliminarDiagnostico(String codigo) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         try {
             if (!diagnosticoCie10DAO.eliminar(codigo)) {
                 throw new DentrixException("No existe el diagnóstico CIE-10 a eliminar.");
@@ -157,14 +173,17 @@ public class CatalogoService {
     }
 
     public List<Consultorio> listarConsultorios() throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return consultorioDAO.listarTodos();
     }
 
     public Optional<Consultorio> buscarConsultorioPorCodigo(String codigo) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return consultorioDAO.buscarPorCodigo(codigo);
     }
 
     public Consultorio registrarConsultorio(Consultorio consultorio) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         validarConsultorio(consultorio);
         if (consultorioDAO.buscarPorCodigo(consultorio.getCodigo()).isPresent()) {
             throw new DentrixException("Ya existe un consultorio con el código " + consultorio.getCodigo());
@@ -184,6 +203,7 @@ public class CatalogoService {
     }
 
     public Consultorio editarConsultorio(Consultorio consultorio) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         validarConsultorio(consultorio);
         if (consultorio.getId() == null) {
             throw new DentrixException("El consultorio a editar no tiene identificador.");
@@ -205,6 +225,7 @@ public class CatalogoService {
     }
 
     public void eliminarConsultorio(Integer id) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         try {
             if (!consultorioDAO.eliminar(id)) {
                 throw new DentrixException("No existe el consultorio a eliminar.");
@@ -217,11 +238,13 @@ public class CatalogoService {
     }
 
     public Configuracion obtenerConfiguracion() throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_VER);
         return configuracionDAO.obtener()
                 .orElseThrow(() -> new DentrixException("No se encontró la configuración de la clínica."));
     }
 
     public void actualizarConfiguracion(Configuracion configuracion) throws DentrixException {
+        autorizador.exigir(Accion.TARIFARIO_GESTIONAR);
         if (configuracion == null || configuracion.getId() == null) {
             throw new DentrixException("La configuración a actualizar no tiene identificador.");
         }

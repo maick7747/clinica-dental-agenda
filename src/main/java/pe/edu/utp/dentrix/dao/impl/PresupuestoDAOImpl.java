@@ -127,9 +127,17 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
     }
 
     private List<Presupuesto> listar(String sql, Object[] parametros) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listar(cn, sql, parametros);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los presupuestos.", e);
+        }
+    }
+
+    private List<Presupuesto> listar(Connection cn, String sql, Object[] parametros)
+            throws DentrixException {
         List<Presupuesto> presupuestos = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             for (int i = 0; i < parametros.length; i++) {
                 ps.setObject(i + 1, parametros[i]);
             }
@@ -146,12 +154,20 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public Long insertar(Presupuesto presupuesto) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertar(cn, presupuesto);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el presupuesto.", e);
+        }
+    }
+
+    @Override
+    public Long insertar(Connection cn, Presupuesto presupuesto) throws DentrixException {
         String sql = "INSERT INTO presupuesto (paciente_id, ficha_id, presupuesto_anterior_id, version, "
                 + "estado, moneda, fecha_emision, vigencia_dias, subtotal, descuento, descuento_motivo, "
                 + "descuento_autorizado_por, motivo_rechazo, creado_por) "
                 + "VALUES (?, ?, ?, ?, ?::estado_presupuesto, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, presupuesto.getPacienteId());
             ps.setObject(2, presupuesto.getFichaId());
             ps.setObject(3, presupuesto.getPresupuestoAnteriorId());
@@ -183,9 +199,17 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public Optional<Presupuesto> buscarPorId(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el presupuesto.", e);
+        }
+    }
+
+    @Override
+    public Optional<Presupuesto> buscarPorId(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + DESDE + " WHERE p.id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -203,6 +227,14 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
         String sql = "SELECT " + COLUMNAS + DESDE
                 + " WHERE p.paciente_id = ? ORDER BY p.fecha_emision DESC, p.id DESC";
         return listar(sql, new Object[]{pacienteId});
+    }
+
+    @Override
+    public List<Presupuesto> listarPorPaciente(Connection cn, Integer pacienteId)
+            throws DentrixException {
+        String sql = "SELECT " + COLUMNAS + DESDE
+                + " WHERE p.paciente_id = ? ORDER BY p.fecha_emision DESC, p.id DESC";
+        return listar(cn, sql, new Object[]{pacienteId});
     }
 
     @Override
@@ -252,12 +284,20 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public Long insertarItem(PresupuestoItem item) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertarItem(cn, item);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el item del presupuesto.", e);
+        }
+    }
+
+    @Override
+    public Long insertarItem(Connection cn, PresupuestoItem item) throws DentrixException {
         String sql = "INSERT INTO presupuesto_item (presupuesto_id, tratamiento_id, pieza_fdi, fase, "
                 + "prioridad, secuencia, cantidad, sesiones_planificadas, precio_unitario, estado, "
                 + "requiere_consentimiento, motivo_rechazo, enmienda_id) "
                 + "VALUES (?, ?, ?, ?::fase_tratamiento, ?, ?, ?, ?, ?, ?::estado_item, ?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, item.getPresupuestoId());
             ps.setObject(2, item.getTratamientoId());
             ps.setObject(3, item.getPiezaFdi());
@@ -287,9 +327,17 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public Optional<PresupuestoItem> buscarItem(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarItem(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el item del presupuesto.", e);
+        }
+    }
+
+    @Override
+    public Optional<PresupuestoItem> buscarItem(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS_ITEM + DESDE_ITEM + " WHERE i.id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -304,11 +352,19 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public List<PresupuestoItem> listarItems(Long presupuestoId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarItems(cn, presupuestoId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los items del presupuesto.", e);
+        }
+    }
+
+    @Override
+    public List<PresupuestoItem> listarItems(Connection cn, Long presupuestoId) throws DentrixException {
         String sql = "SELECT " + COLUMNAS_ITEM + DESDE_ITEM
                 + " WHERE i.presupuesto_id = ? ORDER BY i.fase, i.secuencia, i.id";
         List<PresupuestoItem> items = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, presupuestoId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -338,9 +394,17 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public boolean eliminarItem(Long itemId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return eliminarItem(cn, itemId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo quitar el item del presupuesto.", e);
+        }
+    }
+
+    @Override
+    public boolean eliminarItem(Connection cn, Long itemId) throws DentrixException {
         String sql = "DELETE FROM presupuesto_item WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, itemId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -365,13 +429,21 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public boolean estaFacturado(Long presupuestoItemId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return estaFacturado(cn, presupuestoItemId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo verificar si el item ya fue facturado.", e);
+        }
+    }
+
+    @Override
+    public boolean estaFacturado(Connection cn, Long presupuestoItemId) throws DentrixException {
         String sql = "SELECT 1 FROM plan_tratamiento WHERE presupuesto_item_id = ? "
                 + "UNION ALL "
                 + "SELECT 1 FROM comprobante_item ci JOIN pago p ON p.id = ci.pago_id "
                 + "WHERE ci.presupuesto_item_id = ? AND p.estado = 'EMITIDO' "
                 + "LIMIT 1";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, presupuestoItemId);
             ps.setObject(2, presupuestoItemId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -384,9 +456,17 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public BigDecimal imputadoDeItem(Long presupuestoItemId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return imputadoDeItem(cn, presupuestoItemId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo calcular lo imputado al item del presupuesto.", e);
+        }
+    }
+
+    @Override
+    public BigDecimal imputadoDeItem(Connection cn, Long presupuestoItemId) throws DentrixException {
         String sql = "SELECT COALESCE(SUM(monto), 0) FROM imputacion WHERE presupuesto_item_id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, presupuestoItemId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
@@ -397,59 +477,50 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
     }
 
     @Override
-    public void aplicarAceptacion(Long presupuestoId, List<Long> itemsDiferidos, Aceptacion aceptacion)
-            throws DentrixException {
-        try (Connection cn = ConexionBD.abrir()) {
-            cn.setAutoCommit(false);
-            try {
-                if (itemsDiferidos != null && !itemsDiferidos.isEmpty()) {
-                    String sqlDiferir = "UPDATE presupuesto_item SET estado = 'DIFERIDO'::estado_item "
-                            + "WHERE id = ? AND presupuesto_id = ?";
-                    try (PreparedStatement ps = cn.prepareStatement(sqlDiferir)) {
-                        for (Long itemId : itemsDiferidos) {
-                            ps.setObject(1, itemId);
-                            ps.setObject(2, presupuestoId);
-                            ps.addBatch();
-                        }
-                        ps.executeBatch();
+    public void aplicarAceptacion(Connection cn, Long presupuestoId, List<Long> itemsDiferidos,
+                                  Aceptacion aceptacion) throws DentrixException {
+        try {
+            if (itemsDiferidos != null && !itemsDiferidos.isEmpty()) {
+                String sqlDiferir = "UPDATE presupuesto_item SET estado = 'DIFERIDO'::estado_item "
+                        + "WHERE id = ? AND presupuesto_id = ?";
+                try (PreparedStatement ps = cn.prepareStatement(sqlDiferir)) {
+                    for (Long itemId : itemsDiferidos) {
+                        ps.setObject(1, itemId);
+                        ps.setObject(2, presupuestoId);
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+            }
+            String sqlAceptacion = "INSERT INTO aceptacion (presupuesto_id, tipo, firmante_nombre, "
+                    + "firmante_documento, firmante_rol, fecha, firma_hash, alternativas_ofrecidas, "
+                    + "riesgos_informados, registrado_por) "
+                    + "VALUES (?, ?::tipo_aceptacion, ?, ?, ?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement ps = cn.prepareStatement(sqlAceptacion,
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ps.setObject(1, presupuestoId);
+                ps.setString(2, aceptacion.getTipo());
+                ps.setObject(3, aceptacion.getFirmanteNombre());
+                ps.setObject(4, aceptacion.getFirmanteDocumento());
+                ps.setObject(5, aceptacion.getFirmanteRol());
+                ps.setObject(6, aceptacion.getFecha() == null
+                        ? LocalDateTime.now() : aceptacion.getFecha());
+                ps.setObject(7, aceptacion.getFirmaHash());
+                ps.setObject(8, aceptacion.getAlternativasOfrecidas());
+                ps.setObject(9, aceptacion.getRiesgosInformados());
+                ps.setObject(10, aceptacion.getRegistradoPor());
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        aceptacion.setId(rs.getLong(1));
                     }
                 }
-                String sqlAceptacion = "INSERT INTO aceptacion (presupuesto_id, tipo, firmante_nombre, "
-                        + "firmante_documento, firmante_rol, fecha, firma_hash, alternativas_ofrecidas, "
-                        + "riesgos_informados, registrado_por) "
-                        + "VALUES (?, ?::tipo_aceptacion, ?, ?, ?, ?, ?, ?, ?, ?)";
-                try (PreparedStatement ps = cn.prepareStatement(sqlAceptacion,
-                        Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setObject(1, presupuestoId);
-                    ps.setString(2, aceptacion.getTipo());
-                    ps.setObject(3, aceptacion.getFirmanteNombre());
-                    ps.setObject(4, aceptacion.getFirmanteDocumento());
-                    ps.setObject(5, aceptacion.getFirmanteRol());
-                    ps.setObject(6, aceptacion.getFecha() == null
-                            ? LocalDateTime.now() : aceptacion.getFecha());
-                    ps.setObject(7, aceptacion.getFirmaHash());
-                    ps.setObject(8, aceptacion.getAlternativasOfrecidas());
-                    ps.setObject(9, aceptacion.getRiesgosInformados());
-                    ps.setObject(10, aceptacion.getRegistradoPor());
-                    ps.executeUpdate();
-                    try (ResultSet rs = ps.getGeneratedKeys()) {
-                        if (rs.next()) {
-                            aceptacion.setId(rs.getLong(1));
-                        }
-                    }
-                }
-                String sqlPresupuesto = "UPDATE presupuesto SET estado = 'ACEPTADO'::estado_presupuesto "
-                        + "WHERE id = ?";
-                try (PreparedStatement ps = cn.prepareStatement(sqlPresupuesto)) {
-                    ps.setObject(1, presupuestoId);
-                    ps.executeUpdate();
-                }
-                cn.commit();
-            } catch (SQLException e) {
-                cn.rollback();
-                throw new DentrixException("No se pudo aplicar la aceptacion del presupuesto.", e);
-            } finally {
-                cn.setAutoCommit(true);
+            }
+            String sqlPresupuesto = "UPDATE presupuesto SET estado = 'ACEPTADO'::estado_presupuesto "
+                    + "WHERE id = ?";
+            try (PreparedStatement ps = cn.prepareStatement(sqlPresupuesto)) {
+                ps.setObject(1, presupuestoId);
+                ps.executeUpdate();
             }
         } catch (SQLException e) {
             throw new DentrixException("No se pudo aplicar la aceptacion del presupuesto.", e);
@@ -457,30 +528,21 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
     }
 
     @Override
-    public void aplicarRechazo(Long presupuestoId, String motivo) throws DentrixException {
-        try (Connection cn = ConexionBD.abrir()) {
-            cn.setAutoCommit(false);
-            try {
-                String sqlItems = "UPDATE presupuesto_item SET estado = 'RECHAZADO'::estado_item, "
-                        + "motivo_rechazo = ? WHERE presupuesto_id = ? AND estado = 'PROPUESTO'::estado_item";
-                try (PreparedStatement ps = cn.prepareStatement(sqlItems)) {
-                    ps.setObject(1, motivo);
-                    ps.setObject(2, presupuestoId);
-                    ps.executeUpdate();
-                }
-                String sqlPresupuesto = "UPDATE presupuesto SET estado = 'RECHAZADO'::estado_presupuesto, "
-                        + "motivo_rechazo = ? WHERE id = ?";
-                try (PreparedStatement ps = cn.prepareStatement(sqlPresupuesto)) {
-                    ps.setObject(1, motivo);
-                    ps.setObject(2, presupuestoId);
-                    ps.executeUpdate();
-                }
-                cn.commit();
-            } catch (SQLException e) {
-                cn.rollback();
-                throw new DentrixException("No se pudo aplicar el rechazo del presupuesto.", e);
-            } finally {
-                cn.setAutoCommit(true);
+    public void aplicarRechazo(Connection cn, Long presupuestoId, String motivo) throws DentrixException {
+        try {
+            String sqlItems = "UPDATE presupuesto_item SET estado = 'RECHAZADO'::estado_item, "
+                    + "motivo_rechazo = ? WHERE presupuesto_id = ? AND estado = 'PROPUESTO'::estado_item";
+            try (PreparedStatement ps = cn.prepareStatement(sqlItems)) {
+                ps.setObject(1, motivo);
+                ps.setObject(2, presupuestoId);
+                ps.executeUpdate();
+            }
+            String sqlPresupuesto = "UPDATE presupuesto SET estado = 'RECHAZADO'::estado_presupuesto, "
+                    + "motivo_rechazo = ? WHERE id = ?";
+            try (PreparedStatement ps = cn.prepareStatement(sqlPresupuesto)) {
+                ps.setObject(1, motivo);
+                ps.setObject(2, presupuestoId);
+                ps.executeUpdate();
             }
         } catch (SQLException e) {
             throw new DentrixException("No se pudo aplicar el rechazo del presupuesto.", e);
@@ -529,12 +591,21 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public Long insertarConsentimiento(Consentimiento consentimiento) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertarConsentimiento(cn, consentimiento);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el consentimiento.", e);
+        }
+    }
+
+    @Override
+    public Long insertarConsentimiento(Connection cn, Consentimiento consentimiento)
+            throws DentrixException {
         String sql = "INSERT INTO consentimiento (paciente_id, presupuesto_item_id, tratamiento_id, "
                 + "procedimiento, riesgos, alternativas, estado, firmante_nombre, firmante_documento, "
                 + "representante_vinculo, profesional_id, fecha_firma, firma_hash, motivo_rechazo) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?::estado_consentimiento, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, consentimiento.getPacienteId());
             ps.setObject(2, consentimiento.getPresupuestoItemId());
             ps.setObject(3, consentimiento.getTratamientoId());
@@ -565,9 +636,18 @@ public class PresupuestoDAOImpl implements PresupuestoDAO {
 
     @Override
     public boolean existeConsentimientoFirmado(Long presupuestoItemId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return existeConsentimientoFirmado(cn, presupuestoItemId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo verificar el consentimiento del item.", e);
+        }
+    }
+
+    @Override
+    public boolean existeConsentimientoFirmado(Connection cn, Long presupuestoItemId)
+            throws DentrixException {
         String sql = "SELECT 1 FROM consentimiento WHERE presupuesto_item_id = ? AND estado = 'FIRMADO'";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, presupuestoItemId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();

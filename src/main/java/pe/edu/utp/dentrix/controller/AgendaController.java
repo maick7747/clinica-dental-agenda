@@ -999,7 +999,8 @@ public class AgendaController {
         });
     }
 
-    private record Horario(LocalDate fecha, LocalTime hora, Consultorio consultorio, String motivo) {
+    private record Horario(LocalDate fecha, LocalTime hora, Consultorio consultorio,
+                           Usuario odontologo, String motivo) {
     }
 
     private record NuevaEspera(Integer pacienteId, Integer tratamientoId, Integer prioridad, String nota) {
@@ -1187,7 +1188,7 @@ public class AgendaController {
             return;
         }
         Long id = cita.getId();
-        pedirHorario("Reprogramar cita", cita.getMotivo()).ifPresent(horario ->
+        pedirHorario("Reprogramar cita", cita.getMotivo(), false).ifPresent(horario ->
                 TareasFX.ejecutar(() -> AppContext.get().agenda().reprogramar(id,
                                 horario.fecha(), horario.hora(),
                                 horario.consultorio() == null ? null : horario.consultorio().getId(),
@@ -1248,29 +1249,30 @@ public class AgendaController {
         if (espera == null) {
             return;
         }
-        pedirHorario("Asignar cita desde la lista de espera", "Lista de espera").ifPresent(horario ->
+        pedirHorario("Asignar cita desde la lista de espera", "Lista de espera", true).ifPresent(horario ->
                 TareasFX.ejecutar(() -> {
                             int minutos = duracionTratamientoDeEspera(espera.getTratamientoId());
                             Cita cita = new Cita();
                             cita.setTipo("CITA");
                             cita.setPacienteId(espera.getPacienteId());
                             cita.setTratamientoId(espera.getTratamientoId());
-                            cita.setUsuarioId(usuarioId());
+                            cita.setUsuarioId(horario.odontologo().getId());
                             cita.setConsultorioId(
                                     horario.consultorio() == null ? null : horario.consultorio().getId());
                             cita.setFechaCita(horario.fecha());
                             cita.setHoraInicio(horario.hora());
                             cita.setHoraFin(horario.hora().plusMinutes(minutos));
                             cita.setMotivo(horario.motivo() == null ? "Lista de espera" : horario.motivo());
-                            Cita agendada = AppContext.get().agenda().agendar(cita);
-                            AppContext.get().agenda().marcarEsperaAgendada(espera.getId(), agendada.getId());
-                            return agendada;
+                            return AppContext.get().agenda().agendar(cita);
                         },
                         agendada -> {
                             recargar();
                             mostrarInfo("Cita #" + agendada.getId() + " asignada desde la lista de espera");
                         },
-                        error -> etiquetaEspera.setText(TareasFX.mensaje(error))));
+                        error -> {
+                            recargar();
+                            etiquetaEspera.setText(TareasFX.mensaje(error));
+                        }));
     }
 
     private int duracionTratamientoDeEspera(Integer tratamientoId) {
@@ -1317,7 +1319,8 @@ public class AgendaController {
                 error -> etiquetaRecordatorio.setText(TareasFX.mensaje(error)));
     }
 
-    private Optional<Horario> pedirHorario(String titulo, String motivoSugerido) {
+    private Optional<Horario> pedirHorario(String titulo, String motivoSugerido,
+                                           boolean pedirOdontologo) {
         List<Consultorio> consultorios;
         try {
             consultorios = AppContext.get().catalogo().listarConsultorios();
@@ -1338,13 +1341,28 @@ public class AgendaController {
         combo.setConverter(consultorioConverter());
         combo.setValue(comboConsultorio.getValue() != null
                 ? comboConsultorio.getValue() : consultorios.isEmpty() ? null : consultorios.get(0));
+        ComboBox<Usuario> selectorOdontologo = new ComboBox<>(
+                FXCollections.observableArrayList(comboOdontologo.getItems()));
+        selectorOdontologo.setConverter(odontologoConverter());
+        if (pedirOdontologo && comboOdontologo.getValue() != null) {
+            selectorOdontologo.setValue(comboOdontologo.getValue());
+        }
         TextField motivo = new TextField(motivoSugerido == null ? "" : motivoSugerido);
 
-        dialogo.getDialogPane().setContent(formulario(
-                new Label("Fecha:"), fecha,
-                new Label("Hora (HH:mm):"), hora,
-                new Label("Consultorio:"), combo,
-                new Label("Motivo:"), motivo));
+        if (pedirOdontologo) {
+            dialogo.getDialogPane().setContent(formulario(
+                    new Label("Fecha:"), fecha,
+                    new Label("Hora (HH:mm):"), hora,
+                    new Label("Odontologo:"), selectorOdontologo,
+                    new Label("Consultorio:"), combo,
+                    new Label("Motivo:"), motivo));
+        } else {
+            dialogo.getDialogPane().setContent(formulario(
+                    new Label("Fecha:"), fecha,
+                    new Label("Hora (HH:mm):"), hora,
+                    new Label("Consultorio:"), combo,
+                    new Label("Motivo:"), motivo));
+        }
         dialogo.setResultConverter(boton -> {
             if (boton != aceptar) {
                 return null;
@@ -1353,8 +1371,12 @@ public class AgendaController {
                 if (fecha.getValue() == null) {
                     throw new DentrixException("La fecha es obligatoria");
                 }
+                if (pedirOdontologo && selectorOdontologo.getValue() == null) {
+                    throw new DentrixException("Selecciona el odontologo de la cita");
+                }
                 LocalTime inicio = parseHora(hora.getText(), "inicio");
-                return new Horario(fecha.getValue(), inicio, combo.getValue(), texto(motivo));
+                return new Horario(fecha.getValue(), inicio, combo.getValue(),
+                        selectorOdontologo.getValue(), texto(motivo));
             } catch (DentrixException e) {
                 mostrarError(e.getMessage());
                 return null;

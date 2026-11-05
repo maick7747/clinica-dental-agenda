@@ -1,5 +1,6 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.CitaDAO;
 import pe.edu.utp.dentrix.dao.DiagnosticoCie10DAO;
 import pe.edu.utp.dentrix.dao.FichaClinicaDAO;
@@ -15,6 +16,8 @@ import pe.edu.utp.dentrix.model.FichaDiagnostico;
 import pe.edu.utp.dentrix.model.HallazgoDental;
 import pe.edu.utp.dentrix.model.PlanTratamiento;
 import pe.edu.utp.dentrix.model.Tratamiento;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 import pe.edu.utp.dentrix.util.PiezaFdi;
 
 import java.sql.SQLException;
@@ -39,11 +42,22 @@ public class FichaClinicaService {
     private final CitaDAO citaDAO;
     private final DiagnosticoCie10DAO cie10DAO;
     private final TratamientoDAO tratamientoDAO;
+    private final UnidadDeTrabajo unidadDeTrabajo;
+    private final Autorizador autorizador;
 
     public FichaClinicaService(FichaClinicaDAO fichaDAO, FichaDiagnosticoDAO diagnosticoDAO,
                                HallazgoDentalDAO hallazgoDAO, PlanTratamientoDAO planDAO,
                                CitaDAO citaDAO, DiagnosticoCie10DAO cie10DAO,
-                               TratamientoDAO tratamientoDAO) {
+                               TratamientoDAO tratamientoDAO, Autorizador autorizador) {
+        this(fichaDAO, diagnosticoDAO, hallazgoDAO, planDAO, citaDAO, cie10DAO, tratamientoDAO,
+                new UnidadDeTrabajo(), autorizador);
+    }
+
+    public FichaClinicaService(FichaClinicaDAO fichaDAO, FichaDiagnosticoDAO diagnosticoDAO,
+                               HallazgoDentalDAO hallazgoDAO, PlanTratamientoDAO planDAO,
+                               CitaDAO citaDAO, DiagnosticoCie10DAO cie10DAO,
+                               TratamientoDAO tratamientoDAO, UnidadDeTrabajo unidadDeTrabajo,
+                               Autorizador autorizador) {
         this.fichaDAO = fichaDAO;
         this.diagnosticoDAO = diagnosticoDAO;
         this.hallazgoDAO = hallazgoDAO;
@@ -51,6 +65,8 @@ public class FichaClinicaService {
         this.citaDAO = citaDAO;
         this.cie10DAO = cie10DAO;
         this.tratamientoDAO = tratamientoDAO;
+        this.unidadDeTrabajo = unidadDeTrabajo;
+        this.autorizador = autorizador;
     }
 
     /**
@@ -65,6 +81,7 @@ public class FichaClinicaService {
      *         odontologo faltan, si la cita no existe o si falla la insercion
      */
     public FichaClinica crear(FichaClinica ficha) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         if (ficha == null) {
             throw new DentrixException("La ficha clinica es obligatoria.");
         }
@@ -96,6 +113,7 @@ public class FichaClinicaService {
      *         tipo CITA, no tiene paciente o si falla la insercion
      */
     public FichaClinica crearDesdeCita(Long citaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         Cita cita = citaDAO.buscarPorId(citaId)
                 .orElseThrow(() -> new DentrixException("La cita indicada no existe."));
         if (!"CITA".equals(cita.getTipo())) {
@@ -120,6 +138,7 @@ public class FichaClinicaService {
      *         falla la consulta
      */
     public FichaClinica buscarPorId(Long id) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         return fichaDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("Ficha clinica no encontrada: " + id));
     }
@@ -132,6 +151,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<FichaClinica> listarPorPaciente(Integer pacienteId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         return fichaDAO.listarPorPaciente(pacienteId);
     }
 
@@ -148,6 +168,7 @@ public class FichaClinicaService {
      */
     public void actualizarContenido(Long id, String motivoConsulta, String examenClinico,
                                     String prescripcion, String planIndicaciones) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         FichaClinica ficha = buscarPorId(id);
         ficha.setMotivoConsulta(motivoConsulta);
         ficha.setExamenClinico(examenClinico);
@@ -164,6 +185,10 @@ public class FichaClinicaService {
      * Valida que el codigo exista en el catalogo y que la pieza, si se indica, sea FDI
      * valida. Si se marca como principal y ya hay otro principal distinto, exige motivo
      * y registra el cambio en el historial en lugar de duplicar (RF-06).
+     * <p>
+     * La lectura de la ficha, la validacion del codigo, el reemplazo del principal y la
+     * insercion se ejecutan en una sola unidad de trabajo: si la insercion falla, el
+     * cambio de principal y su historial se revierten.
      *
      * @param fichaId ficha destino
      * @param codigoCie10 codigo del catalogo CIE-10
@@ -179,37 +204,42 @@ public class FichaClinicaService {
     public FichaDiagnostico registrarDiagnostico(Long fichaId, String codigoCie10, Integer piezaFdi,
                                                  boolean principal, String observacion, String motivoCambio)
             throws DentrixException {
-        FichaClinica ficha = buscarPorId(fichaId);
-        if (codigoCie10 == null || codigoCie10.isBlank()) {
-            throw new DentrixException("El codigo CIE-10 es obligatorio.");
-        }
-        if (cie10DAO.buscarPorCodigo(codigoCie10).isEmpty()) {
-            throw new DentrixException("Codigo CIE-10 inexistente: " + codigoCie10);
-        }
-        if (piezaFdi != null) {
-            validarPiezaFdi(piezaFdi);
-        }
-        if (principal) {
-            Optional<FichaDiagnostico> vigente = diagnosticoDAO.listarPorFicha(fichaId).stream()
-                    .filter(FichaDiagnostico::isEsPrincipal)
-                    .findFirst();
-            if (vigente.isPresent() && !vigente.get().getCie10Codigo().equals(codigoCie10)) {
-                if (motivoCambio == null || motivoCambio.isBlank()) {
-                    throw new DentrixException("El diagnostico principal cambia de "
-                            + vigente.get().getCie10Codigo() + " a " + codigoCie10
-                            + "; indica el motivo del cambio (RF-06)");
-                }
-                diagnosticoDAO.reemplazarPrincipal(fichaId, codigoCie10, motivoCambio.trim(),
-                        ficha.getOdontologoId());
+        autorizador.exigir(Accion.FICHA_EDITAR);
+        return unidadDeTrabajo.ejecutar(cn -> {
+            FichaClinica ficha = fichaDAO.buscarPorId(cn, fichaId)
+                    .orElseThrow(() -> new DentrixException("Ficha clinica no encontrada: " + fichaId));
+            if (codigoCie10 == null || codigoCie10.isBlank()) {
+                throw new DentrixException("El codigo CIE-10 es obligatorio.");
             }
-        }
-        FichaDiagnostico diagnostico = new FichaDiagnostico(fichaId, codigoCie10, piezaFdi, principal, observacion);
-        try {
-            diagnosticoDAO.insertar(diagnostico);
-        } catch (DentrixException e) {
-            throw traducirDiagnostico(e, codigoCie10);
-        }
-        return diagnostico;
+            if (cie10DAO.buscarPorCodigo(cn, codigoCie10).isEmpty()) {
+                throw new DentrixException("Codigo CIE-10 inexistente: " + codigoCie10);
+            }
+            if (piezaFdi != null) {
+                validarPiezaFdi(piezaFdi);
+            }
+            if (principal) {
+                Optional<FichaDiagnostico> vigente = diagnosticoDAO.listarPorFicha(cn, fichaId).stream()
+                        .filter(FichaDiagnostico::isEsPrincipal)
+                        .findFirst();
+                if (vigente.isPresent() && !vigente.get().getCie10Codigo().equals(codigoCie10)) {
+                    if (motivoCambio == null || motivoCambio.isBlank()) {
+                        throw new DentrixException("El diagnostico principal cambia de "
+                                + vigente.get().getCie10Codigo() + " a " + codigoCie10
+                                + "; indica el motivo del cambio (RF-06)");
+                    }
+                    diagnosticoDAO.reemplazarPrincipal(cn, fichaId, codigoCie10, motivoCambio.trim(),
+                            ficha.getOdontologoId());
+                }
+            }
+            FichaDiagnostico diagnostico =
+                    new FichaDiagnostico(fichaId, codigoCie10, piezaFdi, principal, observacion);
+            try {
+                diagnosticoDAO.insertar(cn, diagnostico);
+            } catch (DentrixException e) {
+                throw traducirDiagnostico(e, codigoCie10);
+            }
+            return diagnostico;
+        });
     }
 
     /**
@@ -221,6 +251,7 @@ public class FichaClinicaService {
      *         falla la consulta
      */
     public List<CambioPrincipal> historialPrincipal(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         buscarPorId(fichaId);
         return diagnosticoDAO.historialPrincipal(fichaId);
     }
@@ -233,6 +264,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<FichaDiagnostico> listarDiagnosticos(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         return diagnosticoDAO.listarPorFicha(fichaId);
     }
 
@@ -247,6 +279,7 @@ public class FichaClinicaService {
      *         registrado
      */
     public void actualizarDiagnostico(FichaDiagnostico diagnostico) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         if (diagnostico == null) {
             throw new DentrixException("El diagnostico es obligatorio.");
         }
@@ -274,6 +307,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la operacion
      */
     public void eliminarDiagnostico(Long fichaId, String codigo) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         diagnosticoDAO.eliminar(fichaId, codigo);
     }
 
@@ -284,6 +318,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la operacion
      */
     public void eliminarTodosLosDiagnosticos(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         diagnosticoDAO.eliminarPorFicha(fichaId);
     }
 
@@ -295,6 +330,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<HallazgoDental> odontograma(Integer pacienteId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         return hallazgoDAO.listarPorPaciente(pacienteId);
     }
 
@@ -309,6 +345,7 @@ public class FichaClinicaService {
      *         falta el paciente, si la pieza es invalida o si falla el guardado
      */
     public void registrarHallazgo(HallazgoDental hallazgo) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         if (hallazgo == null) {
             throw new DentrixException("El hallazgo dental es obligatorio.");
         }
@@ -335,6 +372,7 @@ public class FichaClinicaService {
      */
     public void actualizarEstadoPieza(Integer pacienteId, Integer pieza, String estado,
                                       String cara, String observacion) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio.");
         }
@@ -358,6 +396,7 @@ public class FichaClinicaService {
      *         pieza es invalida o si falla la operacion
      */
     public void eliminarHallazgo(Integer pacienteId, Integer pieza) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_EDITAR);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio.");
         }
@@ -379,6 +418,7 @@ public class FichaClinicaService {
      *         no son validas
      */
     public PlanTratamiento agregarLinea(PlanTratamiento linea) throws DentrixException {
+        autorizador.exigir(Accion.PLAN_CLINICO_EDITAR);
         if (linea == null) {
             throw new DentrixException("La linea de plan es obligatoria.");
         }
@@ -425,6 +465,7 @@ public class FichaClinicaService {
      *         estado no es PLANIFICADO o si no pudo actualizarse
      */
     public void marcarEjecutada(Long id) throws DentrixException {
+        autorizador.exigir(Accion.PLAN_CLINICO_EDITAR);
         PlanTratamiento linea = planDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("La linea de plan no existe: " + id));
         if (!"PLANIFICADO".equals(linea.getEstado())) {
@@ -445,6 +486,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<PlanTratamiento> planPorPaciente(Integer pacienteId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         return planDAO.listarPorPaciente(pacienteId);
     }
 
@@ -456,6 +498,7 @@ public class FichaClinicaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<PlanTratamiento> planPorFicha(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         return planDAO.listarPorFicha(fichaId);
     }
 
@@ -467,6 +510,7 @@ public class FichaClinicaService {
      *         pudo eliminarse
      */
     public void eliminarLinea(Long id) throws DentrixException {
+        autorizador.exigir(Accion.PLAN_CLINICO_EDITAR);
         if (!planDAO.eliminar(id)) {
             throw new DentrixException("La linea de plan no existe: " + id);
         }
@@ -483,6 +527,7 @@ public class FichaClinicaService {
      *         derivacion esta RECHAZADA o si no pudo actualizarse
      */
     public void derivarACaja(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_DERIVAR);
         FichaClinica ficha = buscarPorId(fichaId);
         if ("RECHAZADA".equals(ficha.getEstadoDerivacion())) {
             throw new DentrixException("La ficha tiene la derivacion RECHAZADA; no puede derivarse a caja.");
@@ -510,6 +555,7 @@ public class FichaClinicaService {
      *         falla la consulta
      */
     public boolean esCobrable(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_VER);
         FichaClinica ficha = buscarPorId(fichaId);
         return "ACEPTADA".equals(ficha.getEstadoDerivacion());
     }
@@ -525,6 +571,7 @@ public class FichaClinicaService {
      *         pudo actualizarse
      */
     public void rechazarDerivacion(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.FICHA_DERIVAR);
         FichaClinica ficha = buscarPorId(fichaId);
         ficha.setEstadoDerivacion("RECHAZADA");
         ficha.setDerivadoACaja(false);

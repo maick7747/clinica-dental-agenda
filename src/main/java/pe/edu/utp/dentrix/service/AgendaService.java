@@ -1,5 +1,6 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.AgendaExtraDAO;
 import pe.edu.utp.dentrix.dao.CitaDAO;
 import pe.edu.utp.dentrix.dao.ConsultorioDAO;
@@ -11,6 +12,8 @@ import pe.edu.utp.dentrix.model.CitaHistorial;
 import pe.edu.utp.dentrix.model.ConsentimientoDatos;
 import pe.edu.utp.dentrix.model.ListaEspera;
 import pe.edu.utp.dentrix.model.Recordatorio;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -44,15 +47,27 @@ public class AgendaService {
     private final ConsultorioDAO consultorioDAO;
     private final TratamientoDAO tratamientoDAO;
     private final AgendaExtraDAO agendaExtraDAO;
+    private final UnidadDeTrabajo unidadDeTrabajo;
+    private final Autorizador autorizador;
 
     public AgendaService(CitaDAO citaDAO, PacienteDAO pacienteDAO,
                          ConsultorioDAO consultorioDAO, TratamientoDAO tratamientoDAO,
-                         AgendaExtraDAO agendaExtraDAO) {
+                         AgendaExtraDAO agendaExtraDAO, Autorizador autorizador) {
+        this(citaDAO, pacienteDAO, consultorioDAO, tratamientoDAO, agendaExtraDAO,
+                new UnidadDeTrabajo(), autorizador);
+    }
+
+    public AgendaService(CitaDAO citaDAO, PacienteDAO pacienteDAO,
+                         ConsultorioDAO consultorioDAO, TratamientoDAO tratamientoDAO,
+                         AgendaExtraDAO agendaExtraDAO, UnidadDeTrabajo unidadDeTrabajo,
+                         Autorizador autorizador) {
         this.citaDAO = citaDAO;
         this.pacienteDAO = pacienteDAO;
         this.consultorioDAO = consultorioDAO;
         this.tratamientoDAO = tratamientoDAO;
         this.agendaExtraDAO = agendaExtraDAO;
+        this.unidadDeTrabajo = unidadDeTrabajo;
+        this.autorizador = autorizador;
     }
 
     /**
@@ -66,6 +81,7 @@ public class AgendaService {
      *         falla la consulta
      */
     public List<Cita> agendaDelDia(LocalDate fecha) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_VER);
         if (fecha == null) {
             throw new DentrixException("La fecha de la agenda es obligatoria");
         }
@@ -81,6 +97,10 @@ public class AgendaService {
      * Fuerza el tipo CITA, valida consultorio, odontologo responsable, fecha, rango de
      * horas, paciente y tratamiento, y rechaza el cruce de horario del consultorio o del
      * paciente. Los bloques de horario se crean con {@code bloquear}.
+     * <p>
+     * La cita y el cierre de la lista de espera del paciente se escriben en una sola
+     * transaccion: si el paciente tenia una espera ESPERANDO, pasa a AGENDADO con el id
+     * de la cita recien creada, o no se registra nada.
      *
      * @param cita datos de la cita; se completan tipo, estado e identificador
      * @return la cita registrada con su id
@@ -88,6 +108,7 @@ public class AgendaService {
      *         si el horario ya esta ocupado o si falla la insercion
      */
     public Cita agendar(Cita cita) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_GESTIONAR);
         try {
             if (cita == null) {
                 throw new DentrixException("Los datos de la cita son obligatorios");
@@ -103,9 +124,12 @@ public class AgendaService {
             validarTratamiento(cita);
             validarSolapamiento(cita);
             cita.setEstado("PENDIENTE");
-            int id = citaDAO.insertar(cita);
-            cita.setId((long) id);
-            return cita;
+            return unidadDeTrabajo.ejecutar(cn -> {
+                int id = citaDAO.insertar(cn, cita);
+                cita.setId((long) id);
+                agendaExtraDAO.marcarEsperaAgendadaPorPaciente(cn, cita.getPacienteId(), (long) id);
+                return cita;
+            });
         } catch (DentrixException e) {
             throw traducirCita(e, cita);
         }
@@ -124,6 +148,7 @@ public class AgendaService {
      *         falta el motivo o el horario, o si falla la insercion
      */
     public Cita bloquear(Cita cita) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_GESTIONAR);
         try {
             if (cita == null) {
                 throw new DentrixException("Los datos del bloque son obligatorios");
@@ -153,6 +178,7 @@ public class AgendaService {
      *         tipo CITA, no esta PENDIENTE o si falla la actualizacion
      */
     public void confirmar(Long id) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_GESTIONAR);
         cambiarEstado(id, "CONFIRMADA", Set.of("PENDIENTE"));
     }
 
@@ -166,6 +192,7 @@ public class AgendaService {
      *         estado no permite el cambio
      */
     public void marcarLlegada(Long id) throws DentrixException {
+        autorizador.exigir(Accion.ADMISION_GESTIONAR);
         cambiarEstado(id, "EN_SALA", Set.of("PENDIENTE", "CONFIRMADA"));
     }
 
@@ -177,6 +204,7 @@ public class AgendaService {
      *         esta EN_SALA
      */
     public void iniciarAtencion(Long id) throws DentrixException {
+        autorizador.exigir(Accion.ATENCION_INICIAR);
         cambiarEstado(id, "EN_ATENCION", Set.of("EN_SALA"));
     }
 
@@ -188,6 +216,7 @@ public class AgendaService {
      *         esta EN_ATENCION
      */
     public void finalizar(Long id) throws DentrixException {
+        autorizador.exigir(Accion.ATENCION_FINALIZAR);
         cambiarEstado(id, "ATENDIDA", Set.of("EN_ATENCION"));
     }
 
@@ -203,6 +232,7 @@ public class AgendaService {
      *         tipo CITA, su estado no lo permite o aun esta dentro de la tolerancia
      */
     public void marcarFalto(Long id) throws DentrixException {
+        autorizador.exigir(Accion.ADMISION_GESTIONAR);
         if (id == null) {
             throw new DentrixException("La cita es obligatoria");
         }
@@ -239,6 +269,7 @@ public class AgendaService {
      *         estado ya no permite cancelarla
      */
     public void cancelar(Long id) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_GESTIONAR);
         cambiarEstado(id, "CANCELADA", ESTADOS_CANCELABLES);
     }
 
@@ -249,6 +280,7 @@ public class AgendaService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<ListaEspera> listaEspera() throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_VER);
         try {
             return agendaExtraDAO.listarEspera("ESPERANDO");
         } catch (DentrixException e) {
@@ -274,6 +306,7 @@ public class AgendaService {
      */
     public ListaEspera agregarEspera(Integer pacienteId, Integer tratamientoId, Integer prioridad,
                                      String nota, Integer usuarioId) throws DentrixException {
+        autorizador.exigir(Accion.ESPERA_GESTIONAR);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio para la lista de espera");
         }
@@ -316,6 +349,7 @@ public class AgendaService {
      *         solicitud no existe o ya no esta ESPERANDO
      */
     public void retirarEspera(Long id, String motivo) throws DentrixException {
+        autorizador.exigir(Accion.ESPERA_GESTIONAR);
         if (id == null) {
             throw new DentrixException("La espera es obligatoria");
         }
@@ -341,6 +375,7 @@ public class AgendaService {
      *         cita, o si la solicitud ya no esta ESPERANDO
      */
     public void marcarEsperaAgendada(Long id, Long citaId) throws DentrixException {
+        autorizador.exigir(Accion.ESPERA_GESTIONAR);
         if (id == null) {
             throw new DentrixException("La espera es obligatoria");
         }
@@ -365,6 +400,7 @@ public class AgendaService {
      *         la consulta
      */
     public List<Recordatorio> recordatorios(Long citaId) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_VER);
         if (citaId == null) {
             throw new DentrixException("La cita es obligatoria");
         }
@@ -392,6 +428,7 @@ public class AgendaService {
      */
     public Recordatorio programarRecordatorio(Long citaId, String canal, LocalDateTime cuando,
                                               Integer usuarioId) throws DentrixException {
+        autorizador.exigir(Accion.RECORDATORIO_GESTIONAR);
         if (citaId == null) {
             throw new DentrixException("La cita es obligatoria");
         }
@@ -440,6 +477,7 @@ public class AgendaService {
      *         el estado no es valido o si el recordatorio no existe
      */
     public void marcarRecordatorio(Long id, String estado, String respuesta) throws DentrixException {
+        autorizador.exigir(Accion.RECORDATORIO_GESTIONAR);
         if (id == null) {
             throw new DentrixException("El recordatorio es obligatorio");
         }
@@ -466,6 +504,7 @@ public class AgendaService {
      *         la consulta
      */
     public List<CitaHistorial> historial(Long citaId) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_VER);
         if (citaId == null) {
             throw new DentrixException("La cita es obligatoria");
         }
@@ -485,6 +524,7 @@ public class AgendaService {
      *         falla la consulta
      */
     public int inasistencias(Integer pacienteId) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_VER);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio");
         }
@@ -513,6 +553,7 @@ public class AgendaService {
      */
     public Cita reprogramar(Long citaId, LocalDate fecha, LocalTime hora, Integer consultorioId,
                             String motivo, Integer usuarioId) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_GESTIONAR);
         if (citaId == null) {
             throw new DentrixException("La cita a reprogramar es obligatoria");
         }
@@ -561,6 +602,7 @@ public class AgendaService {
                                                             boolean aceptado, String medio,
                                                             String evidencia, String motivoRechazo)
             throws DentrixException {
+        autorizador.exigir(Accion.CONSENTIMIENTO_DATOS);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio");
         }
@@ -603,6 +645,7 @@ public class AgendaService {
      *         falla la consulta
      */
     public Optional<ConsentimientoDatos> consentimientoDatos(Integer pacienteId) throws DentrixException {
+        autorizador.exigir(Accion.AGENDA_VER);
         if (pacienteId == null) {
             throw new DentrixException("El paciente es obligatorio");
         }

@@ -11,7 +11,9 @@ import pe.edu.utp.dentrix.dao.impl.PacienteDAOImpl;
 import pe.edu.utp.dentrix.dao.impl.TratamientoDAOImpl;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Cita;
+import pe.edu.utp.dentrix.model.ListaEspera;
 import pe.edu.utp.dentrix.model.Paciente;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -34,9 +36,10 @@ class AgendaServiceTest {
 
     private final PacienteDAO pacienteDAO = new PacienteDAOImpl();
     private final CitaDAO citaDAO = new CitaDAOImpl();
-    private final PacienteService pacientes = new PacienteService(pacienteDAO);
+    private final PacienteService pacientes = new PacienteService(pacienteDAO, Autorizador.paraPruebas());
     private final AgendaService agenda = new AgendaService(citaDAO, pacienteDAO,
-            new ConsultorioDAOImpl(), new TratamientoDAOImpl(), new AgendaExtraDAOImpl());
+            new ConsultorioDAOImpl(), new TratamientoDAOImpl(), new AgendaExtraDAOImpl(),
+            Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();
@@ -101,6 +104,14 @@ class AgendaServiceTest {
         return pacientes.registrar(pacienteTemporal());
     }
 
+    private void limpiarEspera(Integer pacienteId) throws DentrixException {
+        for (ListaEspera espera : agenda.listaEspera()) {
+            if (pacienteId.equals(espera.getPacienteId())) {
+                agenda.retirarEspera(espera.getId(), "Limpieza de prueba");
+            }
+        }
+    }
+
     @Test
     void agendaUnaCitaDetectaElSolapamientoYAvanzaElFlujo() throws Exception {
         assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
@@ -136,5 +147,30 @@ class AgendaServiceTest {
         assertEquals("CANCELADA",
                 citaDAO.buscarPorId(agendada.getId()).orElseThrow().getEstado(),
                 "cancelar debe llevar la cita a CANCELADA");
+    }
+
+    @Test
+    void agendarCierraLaEsperaDelPaciente() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        Integer consultorioId = buscarId("SELECT id FROM consultorio WHERE codigo = 'C01'");
+        Integer usuarioId = buscarId("SELECT id FROM usuario ORDER BY id LIMIT 1");
+        assumeTrue(consultorioId != null, "Sin consultorio C01 en la semilla: se omite esta prueba");
+        assumeTrue(usuarioId != null, "Sin usuarios en la semilla: se omite esta prueba");
+
+        Paciente paciente = pacienteDePrueba();
+        limpiarEspera(paciente.getId());
+        agenda.agregarEspera(paciente.getId(), null, 2, "Prueba de cierre automatico", usuarioId);
+
+        Cita cita = construirCita(paciente.getId(), usuarioId, consultorioId);
+        cita.setHoraInicio(LocalTime.of(18, 0));
+        cita.setHoraFin(LocalTime.of(18, 45));
+        Cita agendada = agenda.agendar(cita);
+        try {
+            assertTrue(agenda.listaEspera().stream()
+                            .noneMatch(e -> paciente.getId().equals(e.getPacienteId())),
+                    "Al agendar, la espera del paciente debe dejar de estar ESPERANDO");
+        } finally {
+            agenda.cancelar(agendada.getId());
+        }
     }
 }

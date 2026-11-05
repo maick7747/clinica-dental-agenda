@@ -10,6 +10,8 @@ import pe.edu.utp.dentrix.model.EjecucionItem;
 import pe.edu.utp.dentrix.model.Insumo;
 import pe.edu.utp.dentrix.model.LoteInsumo;
 import pe.edu.utp.dentrix.model.OrdenLaboratorio;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -22,24 +24,29 @@ public class LaboratorioService {
     private final LaboratorioDAO laboratorioDAO;
     private final EjecucionDAO ejecucionDAO;
     private final PresupuestoDAO presupuestoDAO;
+    private final Autorizador autorizador;
 
     public LaboratorioService(LaboratorioDAO laboratorioDAO, EjecucionDAO ejecucionDAO,
-                              PresupuestoDAO presupuestoDAO) {
+                              PresupuestoDAO presupuestoDAO, Autorizador autorizador) {
         this.laboratorioDAO = laboratorioDAO;
         this.ejecucionDAO = ejecucionDAO;
         this.presupuestoDAO = presupuestoDAO;
+        this.autorizador = autorizador;
     }
 
     public List<Insumo> insumos() throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         return laboratorioDAO.listarInsumos();
     }
 
     public List<LoteInsumo> lotes() throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         return laboratorioDAO.listarLotes();
     }
 
     public ConsumoLote consumir(Long ejecucionItemId, Long loteId, BigDecimal cantidad, Integer usuarioId)
             throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (ejecucionItemId == null) {
             throw new DentrixException("La sesion es obligatoria para consumir un lote");
         }
@@ -73,6 +80,7 @@ public class LaboratorioService {
     }
 
     public void quitarConsumo(Long consumoId) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (consumoId == null) {
             throw new DentrixException("El consumo a quitar es obligatorio");
         }
@@ -86,6 +94,7 @@ public class LaboratorioService {
     }
 
     public List<ConsumoLote> consumos(Long ejecucionItemId) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (ejecucionItemId == null) {
             throw new DentrixException("La sesion es obligatoria para consultar sus consumos");
         }
@@ -96,6 +105,7 @@ public class LaboratorioService {
                                       String trabajo, String material, String color,
                                       LocalDate fechaPrometida, BigDecimal costo, Integer usuarioId)
             throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para solicitar el laboratorio");
         }
@@ -146,6 +156,7 @@ public class LaboratorioService {
     }
 
     public void recibir(Long ordenId) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         OrdenLaboratorio orden = buscarOrden(ordenId);
         if (!orden.esSolicitada()) {
             throw new DentrixException("Solo se recibe una orden SOLICITADA; la orden " + ordenId
@@ -163,6 +174,7 @@ public class LaboratorioService {
     public ControlLaboratorio controlar(Long ordenId, String ajuste, Boolean colorOk, Boolean contactosOk,
                                         Boolean conforme, String observaciones, Integer usuarioId)
             throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         OrdenLaboratorio orden = buscarOrden(ordenId);
         if (conforme == null) {
             throw new DentrixException("El resultado del control es obligatorio (conforme o rechazado)");
@@ -197,6 +209,7 @@ public class LaboratorioService {
     }
 
     public void instalar(Long ordenId) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         OrdenLaboratorio orden = buscarOrden(ordenId);
         if (!orden.esConforme()) {
             throw new DentrixException("Solo se instala una orden CONFORME; la orden " + ordenId
@@ -212,6 +225,7 @@ public class LaboratorioService {
     }
 
     public void anular(Long ordenId, String motivo) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (motivo == null || motivo.isBlank()) {
             throw new DentrixException("El motivo de la anulacion es obligatorio");
         }
@@ -230,6 +244,7 @@ public class LaboratorioService {
     }
 
     public List<OrdenLaboratorio> ordenes(Long presupuestoItemId) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para consultar sus ordenes");
         }
@@ -237,6 +252,7 @@ public class LaboratorioService {
     }
 
     public List<ControlLaboratorio> controles(Long ordenId) throws DentrixException {
+        autorizador.exigir(Accion.LABORATORIO_GESTIONAR);
         if (ordenId == null) {
             throw new DentrixException("La orden es obligatoria para consultar sus controles");
         }

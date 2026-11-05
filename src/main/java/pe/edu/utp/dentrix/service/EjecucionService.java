@@ -1,5 +1,6 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.EjecucionDAO;
 import pe.edu.utp.dentrix.dao.FichaClinicaDAO;
 import pe.edu.utp.dentrix.dao.PresupuestoDAO;
@@ -10,8 +11,11 @@ import pe.edu.utp.dentrix.model.EjecucionItem;
 import pe.edu.utp.dentrix.model.Evolucion;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 import pe.edu.utp.dentrix.util.FirmaSimulada;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -46,12 +50,22 @@ public class EjecucionService {
     private final EjecucionDAO ejecucionDAO;
     private final PresupuestoDAO presupuestoDAO;
     private final FichaClinicaDAO fichaClinicaDAO;
+    private final UnidadDeTrabajo unidadDeTrabajo;
+    private final Autorizador autorizador;
 
     public EjecucionService(EjecucionDAO ejecucionDAO, PresupuestoDAO presupuestoDAO,
-                            FichaClinicaDAO fichaClinicaDAO) {
+                            FichaClinicaDAO fichaClinicaDAO, Autorizador autorizador) {
+        this(ejecucionDAO, presupuestoDAO, fichaClinicaDAO, new UnidadDeTrabajo(), autorizador);
+    }
+
+    public EjecucionService(EjecucionDAO ejecucionDAO, PresupuestoDAO presupuestoDAO,
+                            FichaClinicaDAO fichaClinicaDAO, UnidadDeTrabajo unidadDeTrabajo,
+                            Autorizador autorizador) {
         this.ejecucionDAO = ejecucionDAO;
         this.presupuestoDAO = presupuestoDAO;
         this.fichaClinicaDAO = fichaClinicaDAO;
+        this.unidadDeTrabajo = unidadDeTrabajo;
+        this.autorizador = autorizador;
     }
 
     /**
@@ -66,6 +80,7 @@ public class EjecucionService {
      *         falla la consulta
      */
     public List<PresupuestoItem> itemsEjecutables(Long presupuestoId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_VER);
         if (presupuestoId == null) {
             throw new DentrixException("El presupuesto es obligatorio para listar sus items ejecutables");
         }
@@ -104,6 +119,7 @@ public class EjecucionService {
      */
     public EjecucionItem abrirSesion(Long presupuestoItemId, String procedimiento, Integer piezaFdi,
                                      String superficies, Integer profesionalId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_ABRIR);
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para abrir la sesion");
         }
@@ -113,23 +129,32 @@ public class EjecucionService {
         if (profesionalId == null) {
             throw new DentrixException("El profesional de la sesion es obligatorio");
         }
-        PresupuestoItem item = presupuestoDAO.buscarItem(presupuestoItemId)
+        return unidadDeTrabajo.ejecutar(cn ->
+                abrirSesion(cn, presupuestoItemId, procedimiento, piezaFdi, superficies, profesionalId));
+    }
+
+    private EjecucionItem abrirSesion(Connection cn, Long presupuestoItemId, String procedimiento,
+                                      Integer piezaFdi, String superficies, Integer profesionalId)
+            throws DentrixException {
+        ejecucionDAO.bloquearItem(cn, presupuestoItemId);
+        PresupuestoItem item = presupuestoDAO.buscarItem(cn, presupuestoItemId)
                 .orElseThrow(() -> new DentrixException(
                         "Item del presupuesto no encontrado: " + presupuestoItemId));
         if (!ESTADOS_EJECUTABLES.contains(item.getEstado())) {
             throw new DentrixException("El item " + presupuestoItemId + " esta " + item.getEstado()
                     + " y no se puede ejecutar (R7)");
         }
-        Optional<EjecucionItem> borrador = ejecucionDAO.buscarSesionBorrador(presupuestoItemId);
+        Optional<EjecucionItem> borrador = ejecucionDAO.buscarSesionBorrador(cn, presupuestoItemId);
         if (borrador.isPresent()) {
             return borrador.get();
         }
-        if (item.isRequiereConsentimiento() && !presupuestoDAO.existeConsentimientoFirmado(presupuestoItemId)) {
+        if (item.isRequiereConsentimiento()
+                && !presupuestoDAO.existeConsentimientoFirmado(cn, presupuestoItemId)) {
             throw new DentrixException("El item " + presupuestoItemId
                     + " exige consentimiento informado firmado (R7)");
         }
         int numero = 1;
-        for (EjecucionItem previa : ejecucionDAO.listarEjecuciones(presupuestoItemId)) {
+        for (EjecucionItem previa : ejecucionDAO.listarEjecuciones(cn, presupuestoItemId)) {
             if ("ANULADA".equals(previa.getEstado())) {
                 continue;
             }
@@ -149,11 +174,12 @@ public class EjecucionService {
                 ? null : superficies.trim());
         Long id;
         try {
-            id = ejecucionDAO.insertarEjecucion(sesion);
+            id = ejecucionDAO.insertarEjecucion(cn, sesion);
         } catch (DentrixException e) {
             throw traducir(e);
         }
-        return buscarEjecucion(id);
+        return ejecucionDAO.buscarEjecucion(cn, id)
+                .orElseThrow(() -> new DentrixException("Sesion ejecutada no encontrada: " + id));
     }
 
     /**
@@ -173,6 +199,7 @@ public class EjecucionService {
      */
     public Evolucion firmarSesion(Long ejecucionId, String texto, Integer profesionalId)
             throws DentrixException {
+        autorizador.exigir(Accion.SESION_FIRMAR);
         if (ejecucionId == null) {
             throw new DentrixException("La sesion a firmar es obligatoria");
         }
@@ -229,6 +256,7 @@ public class EjecucionService {
      */
     public Evolucion enmendarEvolucion(Long evolucionId, String texto, String motivo,
                                        Integer profesionalId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_ENMENDAR);
         if (evolucionId == null) {
             throw new DentrixException("La evolucion a enmendar es obligatoria");
         }
@@ -285,6 +313,7 @@ public class EjecucionService {
      *         si no pudo anularse
      */
     public void anularSesion(Long ejecucionId, String motivo) throws DentrixException {
+        autorizador.exigir(Accion.SESION_ANULAR);
         if (ejecucionId == null) {
             throw new DentrixException("La sesion a anular es obligatoria");
         }
@@ -331,6 +360,7 @@ public class EjecucionService {
      */
     public ControlPost programarControl(Long presupuestoItemId, LocalDate fecha, Integer usuarioId)
             throws DentrixException {
+        autorizador.exigir(Accion.CONTROL_GESTIONAR);
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para programar el control");
         }
@@ -384,6 +414,7 @@ public class EjecucionService {
      */
     public void realizarControl(Long controlId, LocalDate fecha, String hallazgo, Integer profesionalId)
             throws DentrixException {
+        autorizador.exigir(Accion.CONTROL_GESTIONAR);
         if (controlId == null) {
             throw new DentrixException("El control a realizar es obligatorio");
         }
@@ -425,6 +456,7 @@ public class EjecucionService {
      */
     public CierrePlan cerrarPlan(Long presupuestoId, String estado, String motivo,
                                  LocalDate fechaRecall, Integer usuarioId) throws DentrixException {
+        autorizador.exigir(Accion.PLAN_CERRAR);
         if (presupuestoId == null) {
             throw new DentrixException("El plan a cerrar es obligatorio");
         }
@@ -469,6 +501,7 @@ public class EjecucionService {
      *         consulta
      */
     public List<EjecucionItem> sesiones(Long presupuestoItemId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_VER);
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para listar sus sesiones");
         }
@@ -484,6 +517,7 @@ public class EjecucionService {
      *         la consulta
      */
     public Optional<Evolucion> evolucionDeSesion(Long ejecucionId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_VER);
         if (ejecucionId == null) {
             throw new DentrixException("La sesion es obligatoria para consultar su evolucion");
         }
@@ -499,6 +533,7 @@ public class EjecucionService {
      *         la consulta
      */
     public List<Evolucion> evolucionesDeFicha(Long fichaId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_VER);
         if (fichaId == null) {
             throw new DentrixException("La ficha es obligatoria para consultar sus evoluciones");
         }
@@ -514,6 +549,7 @@ public class EjecucionService {
      *         consulta
      */
     public List<ControlPost> controles(Long presupuestoItemId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_VER);
         if (presupuestoItemId == null) {
             throw new DentrixException("El item del presupuesto es obligatorio para listar sus controles");
         }
@@ -529,6 +565,7 @@ public class EjecucionService {
      *         falla la consulta
      */
     public Optional<CierrePlan> cierre(Long presupuestoId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_VER);
         if (presupuestoId == null) {
             throw new DentrixException("El presupuesto es obligatorio para consultar su cierre");
         }
@@ -545,6 +582,7 @@ public class EjecucionService {
      *         BORRADOR o si no pudo eliminarse
      */
     public void descartarSesion(Long ejecucionId) throws DentrixException {
+        autorizador.exigir(Accion.SESION_ABRIR);
         if (ejecucionId == null) {
             throw new DentrixException("La sesion a descartar es obligatoria");
         }

@@ -1,9 +1,15 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.PacienteDAO;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Paciente;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -22,9 +28,18 @@ import java.util.Optional;
 public class PacienteService {
 
     private final PacienteDAO pacienteDAO;
+    private final UnidadDeTrabajo unidadDeTrabajo;
+    private final Autorizador autorizador;
 
-    public PacienteService(PacienteDAO pacienteDAO) {
+    public PacienteService(PacienteDAO pacienteDAO, Autorizador autorizador) {
+        this(pacienteDAO, new UnidadDeTrabajo(), autorizador);
+    }
+
+    public PacienteService(PacienteDAO pacienteDAO, UnidadDeTrabajo unidadDeTrabajo,
+                           Autorizador autorizador) {
         this.pacienteDAO = pacienteDAO;
+        this.unidadDeTrabajo = unidadDeTrabajo;
+        this.autorizador = autorizador;
     }
 
     /**
@@ -40,27 +55,31 @@ public class PacienteService {
      *         invalidos, si el DNI ya existe o si falla la insercion
      */
     public Paciente registrar(Paciente paciente) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_GESTIONAR);
         validarDni(paciente);
-        if (pacienteDAO.buscarPorDni(paciente.getDni()).isPresent()) {
-            throw new DentrixException("El DNI " + paciente.getDni() + " ya está registrado (RF-04)");
-        }
-        int maximo = pacienteDAO.listarTodos().stream()
-                .map(Paciente::getId)
-                .filter(Objects::nonNull)
-                .mapToInt(Integer::intValue)
-                .max()
-                .orElse(0);
-        paciente.setCodigoHc(String.format(Locale.ROOT, "HC-%06d", maximo + 1));
-        paciente.setFechaApertura(LocalDate.now());
-        paciente.setEstado("ACTIVO");
-        try {
-            paciente.setId(pacienteDAO.insertar(paciente));
-        } catch (DentrixException e) {
-            throw esDuplicado(e)
-                    ? new DentrixException("El DNI " + paciente.getDni() + " ya está registrado (RF-04)", e)
-                    : traducir(e);
-        }
-        return paciente;
+        return unidadDeTrabajo.ejecutar(cn -> {
+            bloquear(cn, "paciente_hc");
+            if (pacienteDAO.buscarPorDni(cn, paciente.getDni()).isPresent()) {
+                throw new DentrixException("El DNI " + paciente.getDni() + " ya está registrado (RF-04)");
+            }
+            int maximo = pacienteDAO.listarTodos(cn).stream()
+                    .map(Paciente::getId)
+                    .filter(Objects::nonNull)
+                    .mapToInt(Integer::intValue)
+                    .max()
+                    .orElse(0);
+            paciente.setCodigoHc(String.format(Locale.ROOT, "HC-%06d", maximo + 1));
+            paciente.setFechaApertura(LocalDate.now());
+            paciente.setEstado("ACTIVO");
+            try {
+                paciente.setId(pacienteDAO.insertar(cn, paciente));
+            } catch (DentrixException e) {
+                throw esDuplicado(e)
+                        ? new DentrixException("El DNI " + paciente.getDni() + " ya está registrado (RF-04)", e)
+                        : traducir(e);
+            }
+            return paciente;
+        });
     }
 
     /**
@@ -76,6 +95,7 @@ public class PacienteService {
      *         no existe, si el DNI es invalido o duplicado, o si falla la actualizacion
      */
     public Paciente editar(Paciente paciente) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_GESTIONAR);
         validarDni(paciente);
         if (paciente.getId() == null) {
             throw new DentrixException("El id del paciente es obligatorio para editar");
@@ -114,6 +134,7 @@ public class PacienteService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<Paciente> listar() throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_VER);
         return pacienteDAO.listarTodos();
     }
 
@@ -125,6 +146,7 @@ public class PacienteService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public List<Paciente> buscar(String texto) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_VER);
         if (texto == null || texto.isBlank()) {
             return pacienteDAO.listarTodos();
         }
@@ -140,6 +162,7 @@ public class PacienteService {
      *         si falla la consulta
      */
     public Paciente buscarPorId(Integer id) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_VER);
         return pacienteDAO.buscarPorId(id)
                 .orElseThrow(() -> new DentrixException("Paciente no encontrado"));
     }
@@ -152,6 +175,7 @@ public class PacienteService {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     public Optional<Paciente> buscarPorDni(String dni) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_VER);
         return pacienteDAO.buscarPorDni(dni);
     }
 
@@ -167,6 +191,7 @@ public class PacienteService {
      *         paciente no existe o si falla la actualizacion
      */
     public void inactivar(Integer id, String motivo) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_GESTIONAR);
         if (motivo == null || motivo.isBlank()) {
             throw new DentrixException("R22: anular el paciente exige un motivo");
         }
@@ -191,6 +216,7 @@ public class PacienteService {
      *         si falla la actualizacion
      */
     public void reactivar(Integer id) throws DentrixException {
+        autorizador.exigir(Accion.PACIENTE_GESTIONAR);
         try {
             Paciente paciente = buscarPorId(id);
             paciente.setEstado("ACTIVO");
@@ -213,6 +239,17 @@ public class PacienteService {
         paciente.setDni(dni);
         if (!dni.matches("\\d{8}")) {
             throw new DentrixException("El DNI debe tener 8 dígitos: " + dni);
+        }
+    }
+
+    private void bloquear(Connection cn, String clave) throws DentrixException {
+        try (PreparedStatement ps = cn.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?))")) {
+            ps.setString(1, clave);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo bloquear el registro de pacientes.", e);
         }
     }
 

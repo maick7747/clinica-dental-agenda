@@ -9,6 +9,7 @@ import pe.edu.utp.dentrix.dao.impl.PacienteDAOImpl;
 import pe.edu.utp.dentrix.dao.impl.TratamientoDAOImpl;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.ListaEspera;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -29,7 +30,8 @@ class AgendaExtraServiceTest {
     private static final String VERSION_PRUEBA = "2026-PRUEBA";
 
     private final AgendaService agenda = new AgendaService(new CitaDAOImpl(), new PacienteDAOImpl(),
-            new ConsultorioDAOImpl(), new TratamientoDAOImpl(), new AgendaExtraDAOImpl());
+            new ConsultorioDAOImpl(), new TratamientoDAOImpl(), new AgendaExtraDAOImpl(),
+            Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();

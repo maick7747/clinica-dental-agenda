@@ -57,6 +57,7 @@ import pe.edu.utp.dentrix.service.PresupuestoService;
 import pe.edu.utp.dentrix.service.ReporteService;
 import pe.edu.utp.dentrix.service.TarifarioService;
 import pe.edu.utp.dentrix.service.UsuarioService;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 /**
  * Contenedor raiz de dependencias y punto de composicion del sistema.
@@ -91,6 +92,7 @@ public final class AppContext {
     private final EnmiendaDAO enmiendaDAO = new EnmiendaDAOImpl();
     private final EjecucionDAO ejecucionDAO = new EjecucionDAOImpl();
     private final LaboratorioDAO laboratorioDAO = new LaboratorioDAOImpl();
+    private final UnidadDeTrabajo unidadDeTrabajo = new UnidadDeTrabajo();
 
     private final AutenticacionService autenticacion;
     private final CatalogoService catalogo;
@@ -107,25 +109,32 @@ public final class AppContext {
     private final EjecucionService ejecucion;
     private final LaboratorioService laboratorio;
     private final SesionActual sesion = new SesionActual();
+    private final Autorizador autorizador = new Autorizador(sesion);
 
     private AppContext() {
         autenticacion = new AutenticacionService(usuarioDAO, rolDAO);
-        catalogo = new CatalogoService(tratamientoDAO, diagnosticoCie10DAO, consultorioDAO, configuracionDAO);
-        pacientes = new PacienteService(pacienteDAO);
-        agenda = new AgendaService(citaDAO, pacienteDAO, consultorioDAO, tratamientoDAO, agendaExtraDAO);
+        catalogo = new CatalogoService(tratamientoDAO, diagnosticoCie10DAO, consultorioDAO,
+                configuracionDAO, autorizador);
+        pacientes = new PacienteService(pacienteDAO, unidadDeTrabajo, autorizador);
+        agenda = new AgendaService(citaDAO, pacienteDAO, consultorioDAO, tratamientoDAO, agendaExtraDAO,
+                unidadDeTrabajo, autorizador);
         fichas = new FichaClinicaService(fichaClinicaDAO, fichaDiagnosticoDAO, hallazgoDentalDAO,
-                planTratamientoDAO, citaDAO, diagnosticoCie10DAO, tratamientoDAO);
-        tarifarios = new TarifarioService(tarifarioDAO);
+                planTratamientoDAO, citaDAO, diagnosticoCie10DAO, tratamientoDAO, unidadDeTrabajo,
+                autorizador);
+        tarifarios = new TarifarioService(tarifarioDAO, unidadDeTrabajo);
         caja = new CajaService(pagoDAO, cierreCajaDAO, pacienteDAO, tratamientoDAO,
-                fichaClinicaDAO, presupuestoDAO, tarifarios, comprobanteDAO);
+                fichaClinicaDAO, presupuestoDAO, tarifarios, comprobanteDAO, unidadDeTrabajo,
+                autorizador);
         reportes = new ReporteService(new ReporteDAOImpl(), pagoDAO);
-        usuariosService = new UsuarioService(usuarioDAO, rolDAO);
+        usuariosService = new UsuarioService(usuarioDAO, rolDAO, autorizador);
         respaldos = new BackupService();
         presupuestos = new PresupuestoService(presupuestoDAO, tarifarios, fichaClinicaDAO,
-                tratamientoDAO, usuarioDAO, rolDAO);
-        enmiendas = new EnmiendaService(enmiendaDAO, presupuestoDAO, tarifarios, tratamientoDAO);
-        ejecucion = new EjecucionService(ejecucionDAO, presupuestoDAO, fichaClinicaDAO);
-        laboratorio = new LaboratorioService(laboratorioDAO, ejecucionDAO, presupuestoDAO);
+                tratamientoDAO, usuarioDAO, rolDAO, unidadDeTrabajo, autorizador);
+        enmiendas = new EnmiendaService(enmiendaDAO, presupuestoDAO, tarifarios, tratamientoDAO,
+                unidadDeTrabajo, autorizador);
+        ejecucion = new EjecucionService(ejecucionDAO, presupuestoDAO, fichaClinicaDAO,
+                unidadDeTrabajo, autorizador);
+        laboratorio = new LaboratorioService(laboratorioDAO, ejecucionDAO, presupuestoDAO, autorizador);
     }
 
     /**
@@ -276,6 +285,18 @@ public final class AppContext {
      */
     public SesionActual sesion() {
         return sesion;
+    }
+
+    /**
+     * Autorizador de acciones por rol, ligado a la sesion actual.
+     * <p>
+     * La interfaz lo usa solo para habilitar o deshabilitar controles; la
+     * decision que manda es la que cada servicio vuelve a exigir.
+     *
+     * @return autorizador de la sesion actual
+     */
+    public Autorizador autorizador() {
+        return autorizador;
     }
 
     /**

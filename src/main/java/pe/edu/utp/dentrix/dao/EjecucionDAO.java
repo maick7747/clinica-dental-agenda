@@ -6,6 +6,7 @@ import pe.edu.utp.dentrix.model.ControlPost;
 import pe.edu.utp.dentrix.model.EjecucionItem;
 import pe.edu.utp.dentrix.model.Evolucion;
 
+import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -14,11 +15,22 @@ public interface EjecucionDAO {
 
     Long insertarEjecucion(EjecucionItem ejecucion) throws DentrixException;
 
+    Long insertarEjecucion(Connection cn, EjecucionItem ejecucion) throws DentrixException;
+
     Optional<EjecucionItem> buscarEjecucion(Long id) throws DentrixException;
+
+    Optional<EjecucionItem> buscarEjecucion(Connection cn, Long id) throws DentrixException;
 
     List<EjecucionItem> listarEjecuciones(Long presupuestoItemId) throws DentrixException;
 
+    List<EjecucionItem> listarEjecuciones(Connection cn, Long presupuestoItemId) throws DentrixException;
+
     Optional<EjecucionItem> buscarSesionBorrador(Long presupuestoItemId) throws DentrixException;
+
+    Optional<EjecucionItem> buscarSesionBorrador(Connection cn, Long presupuestoItemId)
+            throws DentrixException;
+
+    void bloquearItem(Connection cn, Long presupuestoItemId) throws DentrixException;
 
     boolean eliminarEjecucion(Long id) throws DentrixException;
 

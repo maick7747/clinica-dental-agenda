@@ -3,6 +3,7 @@ package pe.edu.utp.dentrix.dao;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Paciente;
 
+import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +22,18 @@ public interface PacienteDAO {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     List<Paciente> listarTodos() throws DentrixException;
+
+    /**
+     * Lista todos los pacientes usando una conexion ya abierta.
+     * <p>
+     * No abre ni cierra la conexion ni confirma la transaccion: el llamador es dueno
+     * de la unidad de trabajo.
+     *
+     * @param cn conexion transaccional del llamador
+     * @return pacientes ordenados por identificador
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
+    List<Paciente> listarTodos(Connection cn) throws DentrixException;
 
     /**
      * Busca pacientes cuyo DNI, historia clinica, apellidos o nombres contengan el texto
@@ -42,6 +55,19 @@ public interface PacienteDAO {
     Optional<Paciente> buscarPorId(Integer id) throws DentrixException;
 
     /**
+     * Busca un paciente por su identificador usando una conexion ya abierta.
+     * <p>
+     * No abre ni cierra la conexion ni confirma la transaccion: el llamador es dueno
+     * de la unidad de trabajo.
+     *
+     * @param cn conexion transaccional del llamador
+     * @param id identificador del paciente
+     * @return el paciente si existe; {@code Optional.empty()} en caso contrario
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
+    Optional<Paciente> buscarPorId(Connection cn, Integer id) throws DentrixException;
+
+    /**
      * Busca un paciente por su DNI.
      *
      * @param dni documento del paciente
@@ -49,6 +75,19 @@ public interface PacienteDAO {
      * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
      */
     Optional<Paciente> buscarPorDni(String dni) throws DentrixException;
+
+    /**
+     * Busca un paciente por su DNI usando una conexion ya abierta.
+     * <p>
+     * No abre ni cierra la conexion ni confirma la transaccion: el llamador es dueno
+     * de la unidad de trabajo.
+     *
+     * @param cn conexion transaccional del llamador
+     * @param dni documento del paciente
+     * @return el paciente si existe; {@code Optional.empty()} en caso contrario
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la consulta
+     */
+    Optional<Paciente> buscarPorDni(Connection cn, String dni) throws DentrixException;
 
     /**
      * Inserta un paciente nuevo.
@@ -59,6 +98,20 @@ public interface PacienteDAO {
      *         se obtiene el identificador
      */
     int insertar(Paciente paciente) throws DentrixException;
+
+    /**
+     * Inserta un paciente nuevo usando una conexion ya abierta.
+     * <p>
+     * No abre ni cierra la conexion ni confirma la transaccion: el llamador es dueno
+     * de la unidad de trabajo.
+     *
+     * @param cn conexion transaccional del llamador
+     * @param paciente datos del paciente a insertar
+     * @return identificador generado por la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si falla la insercion o si no
+     *         se obtiene el identificador
+     */
+    int insertar(Connection cn, Paciente paciente) throws DentrixException;
 
     /**
      * Actualiza los datos de un paciente existente.

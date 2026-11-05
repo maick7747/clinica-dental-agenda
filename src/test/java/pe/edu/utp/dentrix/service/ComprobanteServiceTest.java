@@ -20,6 +20,7 @@ import pe.edu.utp.dentrix.dao.impl.TratamientoDAOImpl;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.ComprobanteItem;
 import pe.edu.utp.dentrix.model.Pago;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -45,7 +46,8 @@ class ComprobanteServiceTest {
     private final PresupuestoDAO presupuestoDAO = new PresupuestoDAOImpl();
     private final TarifarioService tarifario = new TarifarioService(new TarifarioDAOImpl());
     private final CajaService servicio = new CajaService(pagoDAO, cierreCajaDAO, pacienteDAO,
-            tratamientoDAO, fichaClinicaDAO, presupuestoDAO, tarifario, comprobanteDAO);
+            tratamientoDAO, fichaClinicaDAO, presupuestoDAO, tarifario, comprobanteDAO,
+            Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();

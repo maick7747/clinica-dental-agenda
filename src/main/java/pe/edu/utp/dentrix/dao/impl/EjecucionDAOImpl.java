@@ -102,11 +102,19 @@ public class EjecucionDAOImpl implements EjecucionDAO {
 
     @Override
     public Long insertarEjecucion(EjecucionItem ejecucion) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertarEjecucion(cn, ejecucion);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar la sesion ejecutada.", e);
+        }
+    }
+
+    @Override
+    public Long insertarEjecucion(Connection cn, EjecucionItem ejecucion) throws DentrixException {
         String sql = "INSERT INTO ejecucion_item (presupuesto_item_id, numero_sesion, "
                 + "sesiones_planificadas, fecha, profesional_id, procedimiento, pieza_fdi, superficies, "
                 + "observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, ejecucion.getPresupuestoItemId());
             ps.setObject(2, ejecucion.getNumeroSesion());
             ps.setObject(3, ejecucion.getSesionesPlanificadas() == null
@@ -134,9 +142,17 @@ public class EjecucionDAOImpl implements EjecucionDAO {
 
     @Override
     public Optional<EjecucionItem> buscarEjecucion(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarEjecucion(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar la sesion ejecutada.", e);
+        }
+    }
+
+    @Override
+    public Optional<EjecucionItem> buscarEjecucion(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS_EJECUCION + DESDE_EJECUCION + " WHERE e.id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -151,11 +167,20 @@ public class EjecucionDAOImpl implements EjecucionDAO {
 
     @Override
     public List<EjecucionItem> listarEjecuciones(Long presupuestoItemId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarEjecuciones(cn, presupuestoItemId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar las sesiones del item.", e);
+        }
+    }
+
+    @Override
+    public List<EjecucionItem> listarEjecuciones(Connection cn, Long presupuestoItemId)
+            throws DentrixException {
         String sql = "SELECT " + COLUMNAS_EJECUCION + DESDE_EJECUCION
                 + " WHERE e.presupuesto_item_id = ? ORDER BY e.numero_sesion";
         List<EjecucionItem> sesiones = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, presupuestoItemId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -170,11 +195,20 @@ public class EjecucionDAOImpl implements EjecucionDAO {
 
     @Override
     public Optional<EjecucionItem> buscarSesionBorrador(Long presupuestoItemId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarSesionBorrador(cn, presupuestoItemId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar la sesion en borrador del item.", e);
+        }
+    }
+
+    @Override
+    public Optional<EjecucionItem> buscarSesionBorrador(Connection cn, Long presupuestoItemId)
+            throws DentrixException {
         String sql = "SELECT " + COLUMNAS_EJECUCION + DESDE_EJECUCION
                 + " WHERE e.presupuesto_item_id = ? AND e.estado = 'BORRADOR'::estado_ejecucion "
                 + "ORDER BY e.numero_sesion DESC LIMIT 1";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, presupuestoItemId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -185,6 +219,19 @@ public class EjecucionDAOImpl implements EjecucionDAO {
             throw new DentrixException("No se pudo consultar la sesion en borrador del item.", e);
         }
         return Optional.empty();
+    }
+
+    @Override
+    public void bloquearItem(Connection cn, Long presupuestoItemId) throws DentrixException {
+        String sql = "SELECT pg_advisory_xact_lock(hashtext(?))";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setString(1, "ejecucion:" + presupuestoItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo bloquear el item de la sesion ejecutada.", e);
+        }
     }
 
     @Override

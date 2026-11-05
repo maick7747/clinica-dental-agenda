@@ -41,9 +41,17 @@ public class FichaClinicaDAOImpl implements FichaClinicaDAO {
 
     @Override
     public Optional<FichaClinica> buscarPorId(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo buscar la ficha clinica: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public Optional<FichaClinica> buscarPorId(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM ficha_clinica WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {

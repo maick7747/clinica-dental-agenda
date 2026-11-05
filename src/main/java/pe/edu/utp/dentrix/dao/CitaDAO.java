@@ -3,6 +3,7 @@ package pe.edu.utp.dentrix.dao;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Cita;
 
+import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -81,6 +82,20 @@ public interface CitaDAO {
      *         restriccion de horario o si falla la operacion
      */
     int insertar(Cita cita) throws DentrixException;
+
+    /**
+     * Inserta una cita o bloque usando una conexion de una transaccion en curso.
+     * <p>
+     * El llamador es responsable de hacer commit o rollback y de cerrar la conexion;
+     * este metodo no la cierra.
+     *
+     * @param cn conexion transaccional compartida
+     * @param cita datos a insertar, incluidos tipo y estado
+     * @return identificador generado por la base de datos
+     * @throws pe.edu.utp.dentrix.excepcion.DentrixException si la insercion viola una
+     *         restriccion de horario o si falla la operacion
+     */
+    int insertar(Connection cn, Cita cita) throws DentrixException;
 
     /**
      * Actualiza una cita o bloque existente.

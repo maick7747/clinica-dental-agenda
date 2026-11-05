@@ -53,10 +53,18 @@ public class PacienteDAOImpl implements PacienteDAO {
 
     @Override
     public List<Paciente> listarTodos() throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarTodos(cn);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo listar los pacientes.", e);
+        }
+    }
+
+    @Override
+    public List<Paciente> listarTodos(Connection cn) throws DentrixException {
         List<Paciente> pacientes = new ArrayList<>();
         String sql = "SELECT " + COLUMNAS + " FROM paciente ORDER BY id";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql);
+        try (PreparedStatement ps = cn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 pacientes.add(leer(rs));
@@ -93,9 +101,17 @@ public class PacienteDAOImpl implements PacienteDAO {
 
     @Override
     public Optional<Paciente> buscarPorId(Integer id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el paciente.", e);
+        }
+    }
+
+    @Override
+    public Optional<Paciente> buscarPorId(Connection cn, Integer id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM paciente WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -110,9 +126,17 @@ public class PacienteDAOImpl implements PacienteDAO {
 
     @Override
     public Optional<Paciente> buscarPorDni(String dni) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorDni(cn, dni);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el paciente por DNI.", e);
+        }
+    }
+
+    @Override
+    public Optional<Paciente> buscarPorDni(Connection cn, String dni) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM paciente WHERE dni = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, dni);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -127,12 +151,20 @@ public class PacienteDAOImpl implements PacienteDAO {
 
     @Override
     public int insertar(Paciente paciente) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertar(cn, paciente);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el paciente.", e);
+        }
+    }
+
+    @Override
+    public int insertar(Connection cn, Paciente paciente) throws DentrixException {
         String sql = "INSERT INTO paciente (codigo_hc, dni, apellidos, nombres, fecha_nac, celular, email, "
                 + "direccion, alergias, antecedentes, tutor_nombre, tutor_documento, tutor_vinculo, "
                 + "pagador_nombre, pagador_documento, fecha_apertura, estado, usuario_registro_id) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, paciente.getCodigoHc());
             ps.setObject(2, paciente.getDni());
             ps.setObject(3, paciente.getApellidos());

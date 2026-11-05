@@ -59,9 +59,17 @@ public class DiagnosticoCie10DAOImpl implements DiagnosticoCie10DAO {
 
     @Override
     public Optional<DiagnosticoCie10> buscarPorCodigo(String codigo) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorCodigo(cn, codigo);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo buscar el diagnóstico CIE-10 por código.", e);
+        }
+    }
+
+    @Override
+    public Optional<DiagnosticoCie10> buscarPorCodigo(Connection cn, String codigo) throws DentrixException {
         String sql = "SELECT codigo, descripcion, capitulo, es_frecuente FROM diagnostico_cie10 WHERE codigo = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setString(1, codigo);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {

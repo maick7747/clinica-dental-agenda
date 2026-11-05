@@ -33,7 +33,8 @@ public final class ConexionBD {
      * <p>
      * La conexion devuelta debe cerrarse por el llamador (o usarse en
      * try-with-resources) para devolverla al pool. No abre transacciones:
-     * el manejo de commit y rollback es responsabilidad de la capa DAO.
+     * el manejo de commit y rollback es responsabilidad de
+     * {@link UnidadDeTrabajo}; los DAO que participan reciben esa conexion y no la cierran.
      *
      * @return conexion JDBC activa contra la base dentrix
      * @throws DentrixException si no se puede crear el pool o tomar una conexion
