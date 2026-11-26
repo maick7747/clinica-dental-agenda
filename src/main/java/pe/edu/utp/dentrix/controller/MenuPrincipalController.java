@@ -10,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import pe.edu.utp.dentrix.config.AppContext;
 import pe.edu.utp.dentrix.config.SesionActual;
+import pe.edu.utp.dentrix.seguridad.Accion;
 import pe.edu.utp.dentrix.ui.Navegador;
 
 import java.io.IOException;
@@ -123,12 +124,40 @@ public class MenuPrincipalController {
     }
 
     private void cargar(String fxml) {
+        Accion accionPantalla = accionDePantalla(fxml);
+        if (accionPantalla != null && !AppContext.get().autorizador().puede(accionPantalla)) {
+            mostrarAlerta("Tu rol no accede a esta pantalla.");
+            return;   // NO navega
+        }
         try {
             Parent raiz = FXMLLoader.load(getClass().getResource(fxml));
             panelContenido.getChildren().setAll(raiz);
         } catch (IOException e) {
             mostrarAlerta("No se pudo abrir la pantalla: " + e.getMessage());
         }
+    }
+
+    /**
+     * Accion de pantalla que protege cada modulo; {@code null} = libre para todos
+     * (dashboard y login).
+     */
+    private Accion accionDePantalla(String fxml) {
+        if (fxml == null) {
+            return null;
+        }
+        return switch (fxml) {
+            case FXML_SALA_ESPERA -> Accion.SALA_VER;
+            case Navegador.PACIENTES -> Accion.PACIENTES_VER;
+            case FXML_AGENDA -> Accion.AGENDA_VER;
+            case FXML_FICHA -> Accion.FICHA_VER;
+            case Navegador.PRESUPUESTOS -> Accion.PRESUPUESTO_VER;
+            case Navegador.EJECUCION -> Accion.EJECUCION_VER;
+            case FXML_CAJA -> Accion.CAJA_VER;
+            case FXML_REPORTES -> Accion.REPORTES_VER;
+            case FXML_USUARIOS -> Accion.USUARIO_VER;
+            case FXML_CONFIGURACION -> Accion.CONFIG_VER;
+            default -> null;
+        };
     }
 
     @FXML

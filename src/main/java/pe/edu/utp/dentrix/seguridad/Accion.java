@@ -55,6 +55,13 @@ public enum Accion {
 
     LABORATORIO_GESTIONAR("gestionar laboratorio e insumos", "ADMINISTRADOR", "ODONTOLOGO"),
 
+    // Acceso a PANTALLAS del shell: gate de navegacion de la UI.
+    SALA_VER("ver la sala de espera", "ADMINISTRADOR", "ODONTOLOGO", "RECEPCION"),
+    PACIENTES_VER("ver la pantalla de pacientes", "ADMINISTRADOR", "RECEPCION"),
+    EJECUCION_VER("ver la ejecucion de sesiones", "ADMINISTRADOR", "ODONTOLOGO"),
+    REPORTES_VER("ver reportes", "ADMINISTRADOR"),
+    CONFIG_VER("ver la configuracion", "ADMINISTRADOR"),
+
     PACIENTE_VER("ver pacientes", "ADMINISTRADOR", "ODONTOLOGO", "RECEPCION"),
     PACIENTE_GESTIONAR("gestionar pacientes", "ADMINISTRADOR", "RECEPCION");
 

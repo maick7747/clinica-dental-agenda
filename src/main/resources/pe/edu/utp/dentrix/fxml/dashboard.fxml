@@ -100,13 +100,13 @@
                     <children>
                         <Label styleClass="tarjeta-titulo" text="ACCESOS RAPIDOS" />
                         <Label styleClass="seccion-titulo" text="GESTION" />
-                        <Button maxWidth="Infinity" onAction="#onPacientesClick" styleClass="button, nav-boton" text="Pacientes" />
-                        <Button maxWidth="Infinity" onAction="#onAgendaClick" styleClass="button, nav-boton" text="Agenda" />
-                        <Button maxWidth="Infinity" onAction="#onSalaEsperaClick" styleClass="button, nav-boton" text="Sala de espera" />
+                        <Button fx:id="btnPacientes" maxWidth="Infinity" onAction="#onPacientesClick" styleClass="button, nav-boton" text="Pacientes" />
+                        <Button fx:id="btnAgenda" maxWidth="Infinity" onAction="#onAgendaClick" styleClass="button, nav-boton" text="Agenda" />
+                        <Button fx:id="btnSalaEspera" maxWidth="Infinity" onAction="#onSalaEsperaClick" styleClass="button, nav-boton" text="Sala de espera" />
                         <Label styleClass="seccion-titulo" text="OPERACION" />
-                        <Button maxWidth="Infinity" onAction="#onCajaClick" styleClass="button, nav-boton" text="Caja y cobros" />
-                        <Button maxWidth="Infinity" onAction="#onEjecucionClick" styleClass="button, nav-boton" text="Ejecucion" />
-                        <Button maxWidth="Infinity" onAction="#onReportesClick" styleClass="button, nav-boton" text="Reportes" />
+                        <Button fx:id="btnCaja" maxWidth="Infinity" onAction="#onCajaClick" styleClass="button, nav-boton" text="Caja y cobros" />
+                        <Button fx:id="btnEjecucion" maxWidth="Infinity" onAction="#onEjecucionClick" styleClass="button, nav-boton" text="Ejecucion" />
+                        <Button fx:id="btnReportes" maxWidth="Infinity" onAction="#onReportesClick" styleClass="button, nav-boton" text="Reportes" />
                         <Region VBox.vgrow="ALWAYS" />
                         <VBox styleClass="panel-observacion" spacing="3.0">
                             <children>

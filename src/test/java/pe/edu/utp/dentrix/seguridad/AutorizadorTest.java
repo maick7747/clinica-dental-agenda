@@ -73,6 +73,18 @@ class AutorizadorTest {
     }
 
     @Test
+    void administradorPuedeVerReportes() {
+        Autorizador autorizador = new Autorizador(sesionCon("ADMINISTRADOR"));
+        assertTrue(autorizador.puede(Accion.REPORTES_VER));
+    }
+
+    @Test
+    void recepcionNoPuedeVerReportes() {
+        Autorizador autorizador = new Autorizador(sesionCon("RECEPCION"));
+        assertFalse(autorizador.puede(Accion.REPORTES_VER));
+    }
+
+    @Test
     void administradorPuedeTodasLasAcciones() {
         Autorizador autorizador = new Autorizador(sesionCon("ADMINISTRADOR"));
         for (Accion accion : Accion.values()) {
