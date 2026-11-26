@@ -20,16 +20,6 @@ import java.util.List;
 
 public class MenuPrincipalController {
 
-    private static final String FXML_LOGIN = "/pe/edu/utp/dentrix/fxml/login.fxml";
-    private static final String FXML_SALA_ESPERA = "/pe/edu/utp/dentrix/fxml/sala-espera.fxml";
-    private static final String FXML_PACIENTES = "/pe/edu/utp/dentrix/fxml/pacientes.fxml";
-    private static final String FXML_AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
-    private static final String FXML_FICHA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
-    private static final String FXML_CAJA = "/pe/edu/utp/dentrix/fxml/caja.fxml";
-    private static final String FXML_REPORTES = "/pe/edu/utp/dentrix/fxml/reportes.fxml";
-    private static final String FXML_CONFIGURACION = "/pe/edu/utp/dentrix/fxml/configuracion.fxml";
-    private static final String FXML_USUARIOS = "/pe/edu/utp/dentrix/fxml/usuarios.fxml";
-
     @FXML
     private Label etiquetaUsuario;
 
@@ -196,16 +186,16 @@ public class MenuPrincipalController {
         }
         return switch (fxml) {
             case Navegador.INICIO -> btnInicio;
-            case FXML_SALA_ESPERA -> btnSalaEspera;
+            case Navegador.SALA_ESPERA -> btnSalaEspera;
             case Navegador.PACIENTES -> btnPacientes;
-            case FXML_AGENDA -> btnAgenda;
-            case FXML_FICHA -> btnFicha;
+            case Navegador.AGENDA -> btnAgenda;
+            case Navegador.FICHA_CLINICA -> btnFicha;
             case Navegador.PRESUPUESTOS -> btnPresupuestos;
             case Navegador.EJECUCION -> btnEjecucion;
-            case FXML_CAJA -> btnCaja;
-            case FXML_REPORTES -> btnReportes;
-            case FXML_USUARIOS -> btnUsuarios;
-            case FXML_CONFIGURACION -> btnConfiguracion;
+            case Navegador.CAJA -> btnCaja;
+            case Navegador.REPORTES -> btnReportes;
+            case Navegador.USUARIOS -> btnUsuarios;
+            case Navegador.CONFIGURACION -> btnConfiguracion;
             default -> null;
         };
     }
@@ -213,16 +203,16 @@ public class MenuPrincipalController {
     private String tituloDePantalla(String fxml) {
         return switch (fxml) {
             case Navegador.INICIO -> "— Consola Principal";
-            case FXML_SALA_ESPERA -> "— Sala de espera";
+            case Navegador.SALA_ESPERA -> "— Sala de espera";
             case Navegador.PACIENTES -> "— Pacientes";
-            case FXML_AGENDA -> "— Agenda";
-            case FXML_FICHA -> "— Ficha clínica";
+            case Navegador.AGENDA -> "— Agenda";
+            case Navegador.FICHA_CLINICA -> "— Ficha clínica";
             case Navegador.PRESUPUESTOS -> "— Presupuestos";
             case Navegador.EJECUCION -> "— Ejecución de sesiones";
-            case FXML_CAJA -> "— Caja / Cobros";
-            case FXML_REPORTES -> "— Reportes";
-            case FXML_USUARIOS -> "— Usuarios y accesos";
-            case FXML_CONFIGURACION -> "— Configuración";
+            case Navegador.CAJA -> "— Caja / Cobros";
+            case Navegador.REPORTES -> "— Reportes";
+            case Navegador.USUARIOS -> "— Usuarios y accesos";
+            case Navegador.CONFIGURACION -> "— Configuración";
             default -> null;
         };
     }
@@ -236,16 +226,16 @@ public class MenuPrincipalController {
             return null;
         }
         return switch (fxml) {
-            case FXML_SALA_ESPERA -> Accion.SALA_VER;
+            case Navegador.SALA_ESPERA -> Accion.SALA_VER;
             case Navegador.PACIENTES -> Accion.PACIENTES_VER;
-            case FXML_AGENDA -> Accion.AGENDA_VER;
-            case FXML_FICHA -> Accion.FICHA_VER;
+            case Navegador.AGENDA -> Accion.AGENDA_VER;
+            case Navegador.FICHA_CLINICA -> Accion.FICHA_VER;
             case Navegador.PRESUPUESTOS -> Accion.PRESUPUESTO_VER;
             case Navegador.EJECUCION -> Accion.EJECUCION_VER;
-            case FXML_CAJA -> Accion.CAJA_VER;
-            case FXML_REPORTES -> Accion.REPORTES_VER;
-            case FXML_USUARIOS -> Accion.USUARIO_VER;
-            case FXML_CONFIGURACION -> Accion.CONFIG_VER;
+            case Navegador.CAJA -> Accion.CAJA_VER;
+            case Navegador.REPORTES -> Accion.REPORTES_VER;
+            case Navegador.USUARIOS -> Accion.USUARIO_VER;
+            case Navegador.CONFIGURACION -> Accion.CONFIG_VER;
             default -> null;
         };
     }
@@ -256,25 +246,25 @@ public class MenuPrincipalController {
         if (boton == btnInicio) {
             Navegador.ir(Navegador.INICIO);
         } else if (boton == btnSalaEspera) {
-            Navegador.ir(FXML_SALA_ESPERA);
+            Navegador.ir(Navegador.SALA_ESPERA);
         } else if (boton == btnPacientes) {
-            Navegador.ir(FXML_PACIENTES);
+            Navegador.ir(Navegador.PACIENTES);
         } else if (boton == btnAgenda) {
-            Navegador.ir(FXML_AGENDA);
+            Navegador.ir(Navegador.AGENDA);
         } else if (boton == btnFicha) {
-            Navegador.ir(FXML_FICHA);
+            Navegador.ir(Navegador.FICHA_CLINICA);
         } else if (boton == btnPresupuestos) {
             Navegador.ir(Navegador.PRESUPUESTOS);
         } else if (boton == btnEjecucion) {
             Navegador.ir(Navegador.EJECUCION);
         } else if (boton == btnCaja) {
-            Navegador.ir(FXML_CAJA);
+            Navegador.ir(Navegador.CAJA);
         } else if (boton == btnReportes) {
-            Navegador.ir(FXML_REPORTES);
+            Navegador.ir(Navegador.REPORTES);
         } else if (boton == btnUsuarios) {
-            Navegador.ir(FXML_USUARIOS);
+            Navegador.ir(Navegador.USUARIOS);
         } else if (boton == btnConfiguracion) {
-            Navegador.ir(FXML_CONFIGURACION);
+            Navegador.ir(Navegador.CONFIGURACION);
         }
     }
 
@@ -291,7 +281,7 @@ public class MenuPrincipalController {
         AppContext.get().sesion().cerrar();
         Navegador.limpiar();
         Navegador.reiniciar();
-        Parent root = FXMLLoader.load(getClass().getResource(FXML_LOGIN));
+        Parent root = FXMLLoader.load(getClass().getResource(Navegador.LOGIN));
         btnInicio.getScene().setRoot(root);
     }
 }

@@ -41,7 +41,6 @@ public class SalaEsperaController {
     private static final DateTimeFormatter FECHA_LARGA =
             DateTimeFormatter.ofPattern("EEEE dd 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-    private static final String FXML_AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
     private static final int TOLERANCIA_MINUTOS = 15;
 
     @FXML
@@ -363,7 +362,6 @@ public class SalaEsperaController {
         }
     }
 
-
     private String horario(Cita cita) {
         if (cita.getHoraInicio() == null) {
             return "—";
@@ -465,7 +463,7 @@ public class SalaEsperaController {
 
     @FXML
     private void onVerAgendaClick() {
-        Navegador.ir(FXML_AGENDA);
+        Navegador.ir(Navegador.AGENDA);
     }
 
     @FXML

@@ -9,14 +9,13 @@ import javafx.scene.layout.HBox;
 import pe.edu.utp.dentrix.config.AppContext;
 import pe.edu.utp.dentrix.model.Rol;
 import pe.edu.utp.dentrix.model.Usuario;
+import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
 import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
 import pe.edu.utp.dentrix.ui.validacion.Formulario;
 import pe.edu.utp.dentrix.util.Validaciones;
 
 public class LoginController {
-
-    private static final String FXML_MENU = "/pe/edu/utp/dentrix/fxml/menu-principal.fxml";
 
     private final Formulario formulario = new Formulario();
 
@@ -70,7 +69,7 @@ public class LoginController {
             ingresando = false;
             campoClave.clear();
             try {
-                campoUsuario.getScene().setRoot(FXMLLoader.load(getClass().getResource(FXML_MENU)));
+                campoUsuario.getScene().setRoot(FXMLLoader.load(getClass().getResource(Navegador.MENU)));
             } catch (Exception e) {
                 mostrarError("No se pudo iniciar la aplicación: " + e.getMessage());
             }

@@ -14,7 +14,13 @@ import java.util.function.Consumer;
  */
 public final class Navegador {
 
+    public static final String LOGIN = "/pe/edu/utp/dentrix/fxml/login.fxml";
+
+    public static final String MENU = "/pe/edu/utp/dentrix/fxml/menu-principal.fxml";
+
     public static final String INICIO = "/pe/edu/utp/dentrix/fxml/dashboard.fxml";
+
+    public static final String DASHBOARD = INICIO;
 
     public static final String PRESUPUESTOS = "/pe/edu/utp/dentrix/fxml/presupuesto.fxml";
 
@@ -25,6 +31,16 @@ public final class Navegador {
     public static final String FICHA_CLINICA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
 
     public static final String SALA_ESPERA = "/pe/edu/utp/dentrix/fxml/sala-espera.fxml";
+
+    public static final String AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
+
+    public static final String CAJA = "/pe/edu/utp/dentrix/fxml/caja.fxml";
+
+    public static final String REPORTES = "/pe/edu/utp/dentrix/fxml/reportes.fxml";
+
+    public static final String USUARIOS = "/pe/edu/utp/dentrix/fxml/usuarios.fxml";
+
+    public static final String CONFIGURACION = "/pe/edu/utp/dentrix/fxml/configuracion.fxml";
 
     private static final Deque<String> PILA = new ArrayDeque<>();
 
