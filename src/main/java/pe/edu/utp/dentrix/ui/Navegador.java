@@ -19,6 +19,8 @@ public final class Navegador {
 
     public static final String EJECUCION = "/pe/edu/utp/dentrix/fxml/ejecucion.fxml";
 
+    public static final String FICHA_CLINICA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
+
     private static Consumer<String> manejador;
 
     private Navegador() {

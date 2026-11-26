@@ -20,7 +20,7 @@ import pe.edu.utp.dentrix.model.Cita;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.model.Usuario;
-import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.ui.AbrirFicha;
 import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.EstadoCita;
 import pe.edu.utp.dentrix.ui.Navegador;
@@ -42,7 +42,6 @@ public class SalaEsperaController {
             DateTimeFormatter.ofPattern("EEEE dd 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
     private static final String FXML_AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
-    private static final String FXML_FICHA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
     private static final int TOLERANCIA_MINUTOS = 15;
 
     @FXML
@@ -455,16 +454,13 @@ public class SalaEsperaController {
         if (cita == null || cita.getPacienteId() == null) {
             return;
         }
-        if (!AppContext.get().autorizador().puede(Accion.FICHA_VER)) {
-            indicar("Recepcion no accede a la ficha clinica; solicita apoyo de un odontologo.", false);
-            return;
-        }
         Paciente paciente = buscarPaciente(cita.getPacienteId());
         if (paciente == null) {
             return;
         }
-        AppContext.get().sesion().setPacienteEnAtencion(paciente);
-        Navegador.ir(FXML_FICHA);
+        if (!AbrirFicha.abrir(paciente)) {
+            indicar("Recepcion no accede a la ficha clinica; solicita apoyo de un odontologo.", false);
+        }
     }
 
     @FXML

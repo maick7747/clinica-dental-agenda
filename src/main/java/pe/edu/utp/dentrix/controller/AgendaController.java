@@ -34,6 +34,7 @@ import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Recordatorio;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.model.Usuario;
+import pe.edu.utp.dentrix.ui.AbrirFicha;
 import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.EstadoCita;
 import pe.edu.utp.dentrix.ui.TareasFX;
@@ -65,7 +66,6 @@ public class AgendaController {
     private static final String TODOS = "Todos";
     private static final int DURACION_CONSULTA = 30;
     private static final int DURACION_BLOQUE = 60;
-    private static final String FXML_FICHA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
 
     @FXML
     private DatePicker campoFecha;
@@ -951,14 +951,16 @@ public class AgendaController {
         if (cita == null || cita.getPacienteId() == null) {
             return;
         }
+        Paciente paciente;
         try {
-            Paciente paciente = AppContext.get().pacientes().buscarPorId(cita.getPacienteId());
-            AppContext.get().sesion().setPacienteEnAtencion(paciente);
+            paciente = AppContext.get().pacientes().buscarPorId(cita.getPacienteId());
         } catch (DentrixException e) {
             mostrarError(e.getMessage());
             return;
         }
-        pe.edu.utp.dentrix.ui.Navegador.ir(FXML_FICHA);
+        if (!AbrirFicha.abrir(paciente)) {
+            mostrarError("Tu rol no accede a la ficha clínica.");
+        }
     }
 
     private void aplicarTransicion(Cita cita, TransicionAccion accion, Runnable alExito) {
