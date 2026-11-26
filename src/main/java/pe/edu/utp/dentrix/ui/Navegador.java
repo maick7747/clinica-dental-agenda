@@ -24,6 +24,8 @@ public final class Navegador {
 
     public static final String FICHA_CLINICA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
 
+    public static final String SALA_ESPERA = "/pe/edu/utp/dentrix/fxml/sala-espera.fxml";
+
     private static final Deque<String> PILA = new ArrayDeque<>();
 
     private static String actual = INICIO;

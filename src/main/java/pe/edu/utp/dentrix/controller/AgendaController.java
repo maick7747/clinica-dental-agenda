@@ -37,6 +37,7 @@ import pe.edu.utp.dentrix.model.Usuario;
 import pe.edu.utp.dentrix.ui.AbrirFicha;
 import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.EstadoCita;
+import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
 import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
 import pe.edu.utp.dentrix.ui.validacion.Formulario;
@@ -367,19 +368,13 @@ public class AgendaController {
                     case "PENDIENTE" -> {
                         prepararPrincipal(btnPrincipal, "Confirmar",
                                 () -> aplicarTransicion(cita, AppContext.get().agenda()::confirmar, null));
-                        agregarAccion(menu, "En sala",
-                                () -> aplicarTransicion(cita, AppContext.get().agenda()::marcarLlegada, null));
-                        agregarAccion(menu, "Falto",
-                                () -> aplicarTransicion(cita, AppContext.get().agenda()::marcarFalto, null));
                         agregarAccion(menu, "Cancelar", () -> cancelar(cita));
                         principal = true;
                         mas = true;
                     }
                     case "CONFIRMADA" -> {
-                        prepararPrincipal(btnPrincipal, "En sala",
-                                () -> aplicarTransicion(cita, AppContext.get().agenda()::marcarLlegada, null));
-                        agregarAccion(menu, "Falto",
-                                () -> aplicarTransicion(cita, AppContext.get().agenda()::marcarFalto, null));
+                        prepararPrincipal(btnPrincipal, "Sala de espera",
+                                () -> Navegador.ir(Navegador.SALA_ESPERA));
                         agregarAccion(menu, "Cancelar", () -> cancelar(cita));
                         principal = true;
                         mas = true;
