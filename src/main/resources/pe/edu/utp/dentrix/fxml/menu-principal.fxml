@@ -15,6 +15,12 @@
                 <Label text="🦷" style="-fx-font-size: 16px;" />
                 <Label text="Dentrix Dental" style="-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold;" />
                 <Label fx:id="etiquetaPantalla" text="— Consola Principal" style="-fx-text-fill: #99F6E4; -fx-font-size: 13px;" />
+                <HBox fx:id="chipPacienteBox" alignment="CENTER_LEFT" spacing="6.0" visible="false" managed="false">
+                    <children>
+                        <Label fx:id="chipPacienteTexto" styleClass="chip-azul" text="" />
+                        <Button fx:id="btnQuitarPaciente" onAction="#onQuitarPacienteClick" text="✕" visible="false" managed="false" />
+                    </children>
+                </HBox>
                 <Label HBox.hgrow="ALWAYS" text=" " />
                 <Label text="Centro Odontológico" style="-fx-text-fill: #99F6E4; -fx-font-size: 12px;" />
             </children>

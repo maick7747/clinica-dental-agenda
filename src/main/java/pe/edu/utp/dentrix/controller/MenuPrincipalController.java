@@ -7,9 +7,11 @@ import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import pe.edu.utp.dentrix.config.AppContext;
 import pe.edu.utp.dentrix.config.SesionActual;
+import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.seguridad.Accion;
 import pe.edu.utp.dentrix.ui.Navegador;
 
@@ -39,6 +41,15 @@ public class MenuPrincipalController {
 
     @FXML
     private Label etiquetaPantalla;
+
+    @FXML
+    private HBox chipPacienteBox;
+
+    @FXML
+    private Label chipPacienteTexto;
+
+    @FXML
+    private Button btnQuitarPaciente;
 
     @FXML
     private StackPane panelContenido;
@@ -136,6 +147,31 @@ public class MenuPrincipalController {
             mostrarAlerta("No se pudo abrir la pantalla: " + e.getMessage());
         }
         reflejarPantalla(fxml);
+        refrescarChipPaciente();
+    }
+
+    /**
+     * Refleja en la barra superior el paciente que esta en atencion, o lo oculta si no hay.
+     */
+    public void refrescarChipPaciente() {
+        Paciente p = AppContext.get().sesion().getPacienteEnAtencion();
+        boolean hay = p != null;
+        chipPacienteBox.setVisible(hay);
+        chipPacienteBox.setManaged(hay);
+        btnQuitarPaciente.setVisible(hay);
+        btnQuitarPaciente.setManaged(hay);
+        if (hay) {
+            chipPacienteTexto.setText("Paciente en atención: "
+                    + p.getApellidos() + ", " + p.getNombres() + " (" + p.getDni() + ")");
+        } else {
+            chipPacienteTexto.setText("");
+        }
+    }
+
+    @FXML
+    private void onQuitarPacienteClick() {
+        AppContext.get().sesion().setPacienteEnAtencion(null);
+        refrescarChipPaciente();
     }
 
     /**
