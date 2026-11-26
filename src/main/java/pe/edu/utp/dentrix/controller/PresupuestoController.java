@@ -344,7 +344,27 @@ public class PresupuestoController {
             limpiar();
             return;
         }
+        String[] sugerido = datosFirmanteSugeridos(paciente);
+        campoFirmante.setText(sugerido[0]);
+        campoDocumento.setText(sugerido[1]);
         recargarPresupuestos(null);
+    }
+
+    /** Prefill de la decisión del paciente: tutor si es menor, si no pagador, si no el propio paciente. */
+    private String[] datosFirmanteSugeridos(Paciente p) {
+        String nombreTutor = p.getTutorNombre();
+        String docTutor = p.getTutorDocumento();
+        String nombrePagador = p.getPagadorNombre();
+        String docPagador = p.getPagadorDocumento();
+        if (nombreTutor != null && !nombreTutor.isBlank()
+                && docTutor != null && !docTutor.isBlank()) {
+            return new String[] { nombreTutor, docTutor };
+        }
+        if (nombrePagador != null && !nombrePagador.isBlank()
+                && docPagador != null && !docPagador.isBlank()) {
+            return new String[] { nombrePagador, docPagador };
+        }
+        return new String[] { p.getApellidos() + ", " + p.getNombres(), p.getDni() };
     }
 
     private void recargarPresupuestos(Long idSeleccionado) {
