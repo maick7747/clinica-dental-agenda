@@ -497,6 +497,14 @@ public class CajaController {
             if (paciente == null) {
                 throw new DentrixException("Selecciona el paciente de la boleta");
             }
+            // Misma consulta que usa CobroPlanDialog: si hay plan ACEPTADO, el cobro va por esa via.
+            boolean tienePlanAceptado = AppContext.get().presupuestos()
+                    .listarPorPaciente(paciente.getId()).stream()
+                    .anyMatch(p -> "ACEPTADO".equals(p.getEstado()));
+            if (tienePlanAceptado) {
+                mostrarError("Este paciente tiene un plan aceptado. Usa «Cobrar plan aceptado».");
+                return;
+            }
             if (lineas.isEmpty()) {
                 throw new DentrixException("Agrega al menos un tratamiento antes de emitir");
             }
