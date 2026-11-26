@@ -149,4 +149,24 @@ public final class Validaciones {
         }
         return valor.isAfter(LocalDate.now()) ? etiqueta + " no puede ser futura" : null;
     }
+
+    /**
+     * RF-08: modalidades electronicas requieren N° de operacion.
+     * Devuelve null si esta OK; el mensaje de error si falta el numero.
+     *
+     * @param modalidad modalidad de pago: EFECTIVO, YAPE, PLIN o TARJETA
+     * @param numeroOperacion referencia de la operacion
+     * @return mensaje de error, o {@code null} si el valor es valido
+     */
+    public static String validarNumeroOperacion(String modalidad, String numeroOperacion) {
+        if (modalidad == null) {
+            return null;
+        }
+        String normalizada = modalidad.trim().toUpperCase(Locale.ROOT);
+        boolean requiere = !normalizada.isEmpty() && !"EFECTIVO".equals(normalizada);
+        if (requiere && StringUtils.isBlank(numeroOperacion)) {
+            return "RF-08: " + normalizada + " requiere N° de operación.";
+        }
+        return null;
+    }
 }

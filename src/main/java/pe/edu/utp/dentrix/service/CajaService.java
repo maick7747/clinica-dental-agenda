@@ -22,6 +22,7 @@ import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.seguridad.Accion;
 import pe.edu.utp.dentrix.seguridad.Autorizador;
 import pe.edu.utp.dentrix.util.PiezaFdi;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -871,8 +872,9 @@ public class CajaService {
         if (!MODALIDADES.contains(mod)) {
             throw new DentrixException("Modalidad de pago no valida: " + modalidad);
         }
-        if (!"EFECTIVO".equals(mod) && (operacionRef == null || operacionRef.isBlank())) {
-            throw new DentrixException("RF-08: Yape/Plin/Tarjeta requieren N° de operación");
+        String errorOperacion = Validaciones.validarNumeroOperacion(mod, operacionRef);
+        if (errorOperacion != null) {
+            throw new DentrixException(errorOperacion);
         }
         return mod;
     }

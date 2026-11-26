@@ -299,14 +299,7 @@ public class CajaController {
                 .agregar(CampoValidado.combo(comboModalidad, errorModalidad)
                         .regla(v -> Validaciones.requerido(v, "La modalidad")))
                 .agregar(CampoValidado.texto(campoOperacion, errorOperacion)
-                        .regla(v -> {
-                            String modalidad = comboModalidad.getValue();
-                            if (modalidad == null || "EFECTIVO".equals(modalidad)
-                                    || (v != null && !v.isBlank())) {
-                                return null;
-                            }
-                            return "RF-08: Yape/Plin/Tarjeta requieren N° de operacion";
-                        }));
+                        .regla(v -> Validaciones.validarNumeroOperacion(comboModalidad.getValue(), v)));
         formularioAbono
                 .agregar(CampoValidado.texto(campoNumeroBoleta, errorNumeroBoleta)
                         .regla(v -> {
@@ -509,8 +502,9 @@ public class CajaController {
             }
             String modalidad = comboModalidad.getValue();
             String operacion = texto(campoOperacion);
-            if (!"EFECTIVO".equals(modalidad) && operacion == null) {
-                throw new DentrixException("RF-08: Yape/Plin/Tarjeta requieren N° de operación");
+            String errorOperacion = Validaciones.validarNumeroOperacion(modalidad, operacion);
+            if (errorOperacion != null) {
+                throw new DentrixException(errorOperacion);
             }
             List<LineaBoleta> detalle = new ArrayList<>();
             for (LineaGrilla g : lineas) {
@@ -666,8 +660,9 @@ public class CajaController {
             }
             String modalidad = comboModalidadAbono.getValue();
             String operacion = texto(campoOpAbono);
-            if (!"EFECTIVO".equals(modalidad) && operacion == null) {
-                throw new DentrixException("RF-08: Yape/Plin/Tarjeta requieren N° de operación");
+            String errorOperacion = Validaciones.validarNumeroOperacion(modalidad, operacion);
+            if (errorOperacion != null) {
+                throw new DentrixException(errorOperacion);
             }
             Long documentoId = documentoAbonado.getId();
             String numeroBoleta = documentoAbonado.getNumero();

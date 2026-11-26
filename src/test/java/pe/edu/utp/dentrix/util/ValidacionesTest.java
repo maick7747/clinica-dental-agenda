@@ -144,4 +144,23 @@ class ValidacionesTest {
         assertEquals("La fecha de nacimiento es obligatoria",
                 Validaciones.fechaNoFutura(null, "La fecha de nacimiento"));
     }
+
+    @Test
+    @DisplayName("RF-08: YAPE sin numero de operacion se rechaza")
+    void operacionYapeSinNumero() {
+        assertEquals("RF-08: YAPE requiere N° de operación.",
+                Validaciones.validarNumeroOperacion("YAPE", " "));
+    }
+
+    @Test
+    @DisplayName("RF-08: EFECTIVO no requiere numero de operacion")
+    void operacionEfectivo() {
+        assertNull(Validaciones.validarNumeroOperacion("EFECTIVO", null));
+    }
+
+    @Test
+    @DisplayName("RF-08: con numero de operacion pasa")
+    void operacionConNumero() {
+        assertNull(Validaciones.validarNumeroOperacion("PLIN", "OP-123456"));
+    }
 }
