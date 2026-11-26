@@ -479,7 +479,7 @@ public class SalaEsperaController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
     }
 
     private String sinTildes(String valor) {

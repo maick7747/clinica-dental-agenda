@@ -865,7 +865,7 @@ public class EjecucionController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
     }
 
     private GridPane grilla() {

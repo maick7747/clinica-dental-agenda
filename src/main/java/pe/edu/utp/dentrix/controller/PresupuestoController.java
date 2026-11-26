@@ -805,7 +805,7 @@ public class PresupuestoController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
     }
 
     private Integer piezaIngresada() throws DentrixException {

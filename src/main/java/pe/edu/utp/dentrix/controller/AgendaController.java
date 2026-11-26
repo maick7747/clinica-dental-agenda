@@ -940,7 +940,7 @@ public class AgendaController {
 
     @FXML
     private void onVolverClick() {
-        pe.edu.utp.dentrix.ui.Navegador.ir(pe.edu.utp.dentrix.ui.Navegador.INICIO);
+        pe.edu.utp.dentrix.ui.Navegador.volver();
     }
 
     private void iniciar(Cita cita) {

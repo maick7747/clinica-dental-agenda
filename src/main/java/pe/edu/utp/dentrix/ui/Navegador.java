@@ -1,5 +1,7 @@
 package pe.edu.utp.dentrix.ui;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.function.Consumer;
 
 /**
@@ -7,7 +9,8 @@ import java.util.function.Consumer;
  * <p>
  * Mantiene un manejador estatico que registra el shell de la aplicacion y publica las
  * rutas de las pantallas principales. Los controladores piden el cambio con {@code ir} sin
- * conocer al contenedor que lo ejecuta.
+ * conocer al contenedor que lo ejecuta. Tambien conserva una pila para que {@code volver}
+ * regrese a la pantalla de origen.
  */
 public final class Navegador {
 
@@ -20,6 +23,10 @@ public final class Navegador {
     public static final String EJECUCION = "/pe/edu/utp/dentrix/fxml/ejecucion.fxml";
 
     public static final String FICHA_CLINICA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
+
+    private static final Deque<String> PILA = new ArrayDeque<>();
+
+    private static String actual = INICIO;
 
     private static Consumer<String> manejador;
 
@@ -45,13 +52,38 @@ public final class Navegador {
     /**
      * Solicita la navegacion a una ruta FXML.
      * <p>
-     * Si no hay manejador registrado la llamada no tiene efecto.
+     * Si no hay manejador registrado la llamada no tiene efecto. Guarda la pantalla
+     * actual en el historial para que {@code volver} pueda regresar a ella.
      *
      * @param fxml recurso FXML destino, por ejemplo {@code Navegador.PACIENTES}
      */
     public static void ir(String fxml) {
+        if (fxml == null || fxml.equals(actual)) {
+            return;
+        }
+        PILA.push(actual);
+        actual = fxml;
         if (manejador != null) {
             manejador.accept(fxml);
         }
+    }
+
+    /**
+     * Vuelve a la pantalla anterior; si no hay historial, va al inicio.
+     */
+    public static void volver() {
+        String destino = PILA.isEmpty() ? INICIO : PILA.pop();
+        actual = destino;
+        if (manejador != null) {
+            manejador.accept(destino);
+        }
+    }
+
+    /**
+     * Reinicia el historial (se llama al registrar el shell y al cerrar sesion).
+     */
+    public static void reiniciar() {
+        PILA.clear();
+        actual = INICIO;
     }
 }

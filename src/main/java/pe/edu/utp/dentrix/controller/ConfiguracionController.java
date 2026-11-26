@@ -805,7 +805,7 @@ public class ConfiguracionController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
     }
 
     private static String requeridoConFormato(String valor, String etiqueta, String patron, String mensaje) {
