@@ -26,6 +26,9 @@ import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
 import pe.edu.utp.dentrix.ui.TarifarioDialog;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -58,6 +61,21 @@ public class ConfiguracionController {
 
     @FXML
     private TextField campoPrecio;
+
+    @FXML
+    private Label errorCodTrat;
+
+    @FXML
+    private Label errorNomTrat;
+
+    @FXML
+    private Label errorEspecialidad;
+
+    @FXML
+    private Label errorCalculo;
+
+    @FXML
+    private Label errorPrecio;
 
     @FXML
     private Button btnNuevaVersionTarifario;
@@ -106,6 +124,12 @@ public class ConfiguracionController {
 
     @FXML
     private TextField campoDescCie;
+
+    @FXML
+    private Label errorCodCie;
+
+    @FXML
+    private Label errorDescCie;
 
     @FXML
     private TextField campoBusquedaCie;
@@ -198,11 +222,47 @@ public class ConfiguracionController {
     private TextField campoIgv;
 
     @FXML
+    private Label errorRuc;
+
+    @FXML
+    private Label errorSerieBoleta;
+
+    @FXML
+    private Label errorRazonSocial;
+
+    @FXML
+    private Label errorDireccion;
+
+    @FXML
+    private Label errorTelefono;
+
+    @FXML
+    private Label errorEmail;
+
+    @FXML
+    private Label errorIgv;
+
+    @FXML
+    private Label errorHoraApertura;
+
+    @FXML
+    private Label errorHoraCierre;
+
+    @FXML
+    private Label errorAlmuerzoIni;
+
+    @FXML
+    private Label errorAlmuerzoFin;
+
+    @FXML
     private Label etiquetaConfigResultado;
 
     @FXML
     private Label etiquetaRespaldoResultado;
 
+    private final Formulario formularioTratamiento = new Formulario();
+    private final Formulario formularioCie = new Formulario();
+    private final Formulario formularioConfig = new Formulario();
     private final Map<Integer, BigDecimal> preciosVigentes = new HashMap<>();
     private final ObservableList<DiagnosticoCie10> diagnosticos = FXCollections.observableArrayList();
     private FilteredList<DiagnosticoCie10> diagnosticosFiltrados;
@@ -215,6 +275,52 @@ public class ConfiguracionController {
         comboEspecialidad.setEditable(true);
         comboCalculo.setItems(FXCollections.observableArrayList(CALCULOS));
         comboCalculo.setValue("PIEZA");
+
+        TextField editorEspecialidad = comboEspecialidad.getEditor();
+        CampoValidado campoEspecialidad = editorEspecialidad == null
+                ? CampoValidado.combo(comboEspecialidad, errorEspecialidad)
+                : CampoValidado.texto(editorEspecialidad, errorEspecialidad);
+        formularioTratamiento
+                .agregar(CampoValidado.texto(campoCodTrat, errorCodTrat)
+                        .regla(v -> Validaciones.requerido(v, "El código")))
+                .agregar(CampoValidado.texto(campoNomTrat, errorNomTrat)
+                        .regla(v -> Validaciones.requerido(v, "El nombre")))
+                .agregar(campoEspecialidad
+                        .regla(v -> Validaciones.requerido(v, "La especialidad")))
+                .agregar(CampoValidado.combo(comboCalculo, errorCalculo)
+                        .regla(v -> Validaciones.requerido(v, "El tipo de cálculo")))
+                .agregar(CampoValidado.texto(campoPrecio, errorPrecio)
+                        .regla(v -> campoPrecio.isDisable() ? null : Validaciones.monto(v)));
+        formularioCie
+                .agregar(CampoValidado.texto(campoCodCie, errorCodCie)
+                        .regla(v -> Validaciones.requerido(v, "El código")))
+                .agregar(CampoValidado.texto(campoDescCie, errorDescCie)
+                        .regla(v -> Validaciones.requerido(v, "El diagnóstico")));
+        formularioConfig
+                .agregar(CampoValidado.texto(campoRuc, errorRuc)
+                        .regla(v -> requeridoConFormato(v, "El RUC", "\\d{11}",
+                                "El RUC debe tener 11 digitos")))
+                .agregar(CampoValidado.texto(campoSerieBoleta, errorSerieBoleta)
+                        .regla(v -> requeridoConFormato(v, "La serie", "^[A-Za-z]\\d{3}$",
+                                "La serie debe tener una letra y 3 digitos (ej. B001)")))
+                .agregar(CampoValidado.texto(campoRazonSocial, errorRazonSocial)
+                        .regla(v -> Validaciones.requerido(v, "La razón social")))
+                .agregar(CampoValidado.texto(campoDireccion, errorDireccion)
+                        .regla(v -> Validaciones.requerido(v, "La dirección fiscal")))
+                .agregar(CampoValidado.texto(campoTelefono, errorTelefono)
+                        .regla(v -> v == null || v.isBlank() ? null : Validaciones.telefono(v)))
+                .agregar(CampoValidado.texto(campoEmail, errorEmail)
+                        .regla(ConfiguracionController::validarEmail))
+                .agregar(CampoValidado.texto(campoIgv, errorIgv)
+                        .regla(ConfiguracionController::validarIgv))
+                .agregar(CampoValidado.texto(campoHoraApertura, errorHoraApertura)
+                        .regla(ConfiguracionController::validarHora))
+                .agregar(CampoValidado.texto(campoHoraCierre, errorHoraCierre)
+                        .regla(ConfiguracionController::validarHora))
+                .agregar(CampoValidado.texto(campoAlmuerzoIni, errorAlmuerzoIni)
+                        .regla(ConfiguracionController::validarHora))
+                .agregar(CampoValidado.texto(campoAlmuerzoFin, errorAlmuerzoFin)
+                        .regla(ConfiguracionController::validarHora));
 
         colTCodigo.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getCodigo()));
         colTNombre.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombre()));
@@ -462,6 +568,9 @@ public class ConfiguracionController {
     @FXML
     private void onGuardarTratamientoClick() {
         try {
+            if (!formularioTratamiento.validar()) {
+                return;
+            }
             Tratamiento tratamiento = new Tratamiento();
             if (tratEnEdicion != null) {
                 tratamiento.setId(tratEnEdicion.getId());
@@ -558,6 +667,9 @@ public class ConfiguracionController {
 
     @FXML
     private void onGuardarCieClick() {
+        if (!formularioCie.validar()) {
+            return;
+        }
         DiagnosticoCie10 diagnostico = new DiagnosticoCie10();
         diagnostico.setCodigo(texto(campoCodCie));
         diagnostico.setDescripcion(texto(campoDescCie));
@@ -605,6 +717,9 @@ public class ConfiguracionController {
     @FXML
     private void onGuardarConfigClick() {
         try {
+            if (!formularioConfig.validar()) {
+                return;
+            }
             Configuracion config = AppContext.get().catalogo().obtenerConfiguracion();
             config.setRazonSocial(texto(campoRazonSocial));
             config.setRuc(texto(campoRuc));
@@ -690,7 +805,53 @@ public class ConfiguracionController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
+    }
+
+    private static String requeridoConFormato(String valor, String etiqueta, String patron, String mensaje) {
+        String requerido = Validaciones.requerido(valor, etiqueta);
+        if (requerido != null) {
+            return requerido;
+        }
+        return valor.trim().matches(patron) ? null : mensaje;
+    }
+
+    private static String validarEmail(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        return valor.trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+                ? null
+                : "El email no tiene un formato valido";
+    }
+
+    private static String validarIgv(String valor) {
+        String mensaje = "El IGV debe ser un numero entre 0 y 100";
+        if (valor == null || valor.isBlank()) {
+            return mensaje;
+        }
+        try {
+            BigDecimal igv = new BigDecimal(valor.trim());
+            if (igv.compareTo(BigDecimal.ZERO) < 0 || igv.compareTo(new BigDecimal("100")) > 0
+                    || igv.stripTrailingZeros().scale() > 2) {
+                return mensaje;
+            }
+            return null;
+        } catch (NumberFormatException e) {
+            return mensaje;
+        }
+    }
+
+    private static String validarHora(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            LocalTime.parse(valor.trim(), DateTimeFormatter.ofPattern("HH:mm"));
+            return null;
+        } catch (DateTimeParseException e) {
+            return "Usa el formato HH:mm (ej. 08:00)";
+        }
     }
 
     private String texto(TextField campo) {

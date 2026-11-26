@@ -36,10 +36,18 @@ public class ComprobanteDAOImpl implements ComprobanteDAO {
 
     @Override
     public Long insertarItem(ComprobanteItem item) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertarItem(cn, item);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el item del comprobante.", e);
+        }
+    }
+
+    @Override
+    public Long insertarItem(Connection cn, ComprobanteItem item) throws DentrixException {
         String sql = "INSERT INTO comprobante_item (pago_id, presupuesto_item_id, descripcion, cantidad, "
                 + "precio_unitario, afectacion_igv) VALUES (?, ?, ?, ?, ?, ?) RETURNING id";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, item.getPagoId());
             ps.setObject(2, item.getPresupuestoItemId());
             ps.setString(3, item.getDescripcion());
@@ -61,10 +69,18 @@ public class ComprobanteDAOImpl implements ComprobanteDAO {
 
     @Override
     public List<ComprobanteItem> listarItems(Long pagoId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarItems(cn, pagoId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los items del comprobante.", e);
+        }
+    }
+
+    @Override
+    public List<ComprobanteItem> listarItems(Connection cn, Long pagoId) throws DentrixException {
         String sql = "SELECT " + COLUMNAS_ITEM + " FROM comprobante_item WHERE pago_id = ? ORDER BY id";
         List<ComprobanteItem> items = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, pagoId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -91,13 +107,21 @@ public class ComprobanteDAOImpl implements ComprobanteDAO {
 
     @Override
     public Long crearBorrador(Pago pago) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return crearBorrador(cn, pago);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo crear el borrador del comprobante.", e);
+        }
+    }
+
+    @Override
+    public Long crearBorrador(Connection cn, Pago pago) throws DentrixException {
         String sql = "INSERT INTO pago (numero, tipo, estado, pago_origen_id, fecha, paciente_id, ficha_id, "
                 + "odontologo_id, usuario_caja_id, cierre_id, modalidad, operacion_ref, subtotal, igv, monto, "
                 + "saldo_deudor, estado_pago) "
                 + "VALUES (NULL, ?::tipo_documento, ?::estado_documento, ?, ?, ?, ?, ?, ?, ?, "
                 + "?::modalidad_pago, ?, ?, ?, ?, ?, ?::estado_pago) RETURNING id";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setString(1, pago.getTipo() == null ? "BOLETA" : pago.getTipo());
             ps.setString(2, "BORRADOR");
             ps.setObject(3, pago.getPagoOrigenId());
@@ -129,6 +153,15 @@ public class ComprobanteDAOImpl implements ComprobanteDAO {
 
     @Override
     public String siguienteNumero(String serie) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return siguienteNumero(cn, serie);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo calcular el siguiente numero del comprobante.", e);
+        }
+    }
+
+    @Override
+    public String siguienteNumero(Connection cn, String serie) throws DentrixException {
         String base = (serie == null || serie.isBlank()) ? "B001" : serie.trim();
         if (base.endsWith("-")) {
             base = base.substring(0, base.length() - 1);
@@ -137,8 +170,7 @@ public class ComprobanteDAOImpl implements ComprobanteDAO {
         String sql = "SELECT COALESCE(MAX(CAST(SUBSTRING(numero FROM ?) AS BIGINT)), 0) FROM pago "
                 + "WHERE pago_origen_id IS NULL AND starts_with(numero, ?) "
                 + "AND SUBSTRING(numero FROM ?) ~ '^[0-9]+$'";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             int inicio = prefijo.length() + 1;
             ps.setInt(1, inicio);
             ps.setString(2, prefijo);
@@ -149,6 +181,23 @@ public class ComprobanteDAOImpl implements ComprobanteDAO {
             }
         } catch (SQLException e) {
             throw new DentrixException("No se pudo calcular el siguiente numero del comprobante.", e);
+        }
+    }
+
+    @Override
+    public void bloquearSerie(Connection cn, String serie) throws DentrixException {
+        String base = (serie == null || serie.isBlank()) ? "B001" : serie.trim();
+        if (base.endsWith("-")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        String sql = "SELECT pg_advisory_xact_lock(hashtext(?))";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setString(1, "caja:" + base);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo bloquear la serie del comprobante.", e);
         }
     }
 

@@ -3,6 +3,12 @@ package pe.edu.utp.dentrix.model;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * Modelo del paciente: fila de la tabla {@code paciente} del esquema {@code dentrix}.
+ * <p>
+ * Agrupa identificacion, contacto, alertas clinicas, tutor y pagador, y el estado con su
+ * motivo de anulacion; se usa en pacientes, agenda, ficha y cobro.
+ */
 public class Paciente {
 
     private Integer id;
@@ -207,6 +213,11 @@ public class Paciente {
         this.fechaRegistro = fechaRegistro;
     }
 
+    /**
+     * Devuelve el nombre completo en formato "apellidos, nombres".
+     *
+     * @return apellidos y nombres concatenados
+     */
     public String nombreCompleto() {
         return apellidos + ", " + nombres;
     }

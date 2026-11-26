@@ -80,9 +80,24 @@
                                     <children>
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
-                                                <ComboBox fx:id="comboTratamiento" prefWidth="280.0" promptText="Tratamiento del tarifario" />
-                                                <TextField fx:id="campoPieza" prefWidth="70.0" promptText="Pieza" styleClass="text-field, campo-formulario" />
-                                                <ComboBox fx:id="comboFase" prefWidth="150.0" promptText="Fase" />
+                                                <VBox spacing="4.0">
+                                                    <children>
+                                                        <ComboBox fx:id="comboTratamiento" prefHeight="34.0" prefWidth="280.0" promptText="Tratamiento del tarifario" />
+                                                        <Label fx:id="errorItemTratamiento" styleClass="mensaje-campo" text="" wrapText="true" />
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <TextField fx:id="campoPieza" prefWidth="70.0" promptText="Pieza" styleClass="text-field, campo-formulario" />
+                                                        <Label fx:id="errorItemPieza" maxWidth="210.0" styleClass="mensaje-campo" text="" wrapText="true" />
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="4.0">
+                                                    <children>
+                                                        <ComboBox fx:id="comboFase" prefHeight="34.0" prefWidth="150.0" promptText="Fase" />
+                                                        <Label fx:id="errorItemFase" styleClass="mensaje-campo" text="" wrapText="true" />
+                                                    </children>
+                                                </VBox>
                                                 <Label style="-fx-font-size: 11px;" text="Prioridad:" />
                                                 <Spinner fx:id="spinnerPrioridad" prefWidth="70.0" />
                                                 <Label style="-fx-font-size: 11px;" text="Cantidad:" />
@@ -94,7 +109,7 @@
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
                                                 <CheckBox fx:id="checkConsentimiento" text="Requiere consentimiento" />
-                                                <Button styleClass="button, boton-primario" text="Agregar ítem" onAction="#onAgregarItemClick" />
+                                                <Button fx:id="btnAgregarItem" styleClass="button, boton-primario" text="Agregar ítem" onAction="#onAgregarItemClick" />
                                                 <Button text="Quitar ítem" onAction="#onQuitarItemClick" />
                                             </children>
                                         </HBox>
@@ -122,9 +137,24 @@
                                 <Label style="-fx-font-size: 11px;" text="Aceptar congela los precios del presupuesto (R21): los cambios posteriores del tarifario no alteran este documento." wrapText="true" />
                                 <HBox alignment="CENTER_LEFT" spacing="8.0">
                                     <children>
-                                        <TextField fx:id="campoFirmante" prefWidth="220.0" promptText="Firmante" styleClass="text-field, campo-formulario" />
-                                        <TextField fx:id="campoDocumento" prefWidth="150.0" promptText="Documento" styleClass="text-field, campo-formulario" />
-                                        <ComboBox fx:id="comboRolFirmante" prefWidth="140.0" promptText="Rol del firmante" />
+                                        <VBox spacing="2.0">
+                                            <children>
+                                                <TextField fx:id="campoFirmante" prefWidth="220.0" promptText="Firmante" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorFirmante" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="2.0">
+                                            <children>
+                                                <TextField fx:id="campoDocumento" prefWidth="150.0" promptText="Documento" styleClass="text-field, campo-formulario" />
+                                                <Label fx:id="errorDocumento" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <ComboBox fx:id="comboRolFirmante" prefHeight="34.0" prefWidth="140.0" promptText="Rol del firmante" />
+                                                <Label fx:id="errorRolFirmante" styleClass="mensaje-campo" text="" wrapText="true" />
+                                            </children>
+                                        </VBox>
                                     </children>
                                 </HBox>
                                 <HBox alignment="TOP_LEFT" spacing="8.0">

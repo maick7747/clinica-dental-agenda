@@ -177,6 +177,20 @@ public class AgendaExtraDAOImpl implements AgendaExtraDAO {
     }
 
     @Override
+    public boolean marcarEsperaAgendadaPorPaciente(Connection cn, Integer pacienteId, Long citaId)
+            throws DentrixException {
+        String sql = "UPDATE lista_espera SET estado = 'AGENDADO', cita_id = ? "
+                + "WHERE paciente_id = ? AND estado = 'ESPERANDO'";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setObject(1, citaId);
+            ps.setObject(2, pacienteId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo marcar la espera como agendada.", e);
+        }
+    }
+
+    @Override
     public List<Recordatorio> listarRecordatorios(Long citaId) throws DentrixException {
         String sql = "SELECT " + COLUMNAS_RECORDATORIO + " FROM recordatorio "
                 + "WHERE cita_id = ? ORDER BY programado DESC, id DESC";

@@ -47,9 +47,17 @@ public class CierreCajaDAOImpl implements CierreCajaDAO {
     }
 
     private List<CierreCaja> listar(String sql, Object[] parametros) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listar(cn, sql, parametros);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los cierres de caja.", e);
+        }
+    }
+
+    private List<CierreCaja> listar(Connection cn, String sql, Object[] parametros)
+            throws DentrixException {
         List<CierreCaja> cierres = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             for (int i = 0; i < parametros.length; i++) {
                 ps.setObject(i + 1, parametros[i]);
             }
@@ -72,8 +80,17 @@ public class CierreCajaDAOImpl implements CierreCajaDAO {
 
     @Override
     public Optional<CierreCaja> buscarPorId(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los cierres de caja.", e);
+        }
+    }
+
+    @Override
+    public Optional<CierreCaja> buscarPorId(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM cierre_caja WHERE id = ?";
-        List<CierreCaja> cierres = listar(sql, new Object[]{id});
+        List<CierreCaja> cierres = listar(cn, sql, new Object[]{id});
         return cierres.isEmpty() ? Optional.empty() : Optional.of(cierres.get(0));
     }
 
@@ -86,18 +103,36 @@ public class CierreCajaDAOImpl implements CierreCajaDAO {
 
     @Override
     public Optional<CierreCaja> buscarPorFechaYTurno(LocalDate fecha, String turno) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorFechaYTurno(cn, fecha, turno);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los cierres de caja.", e);
+        }
+    }
+
+    @Override
+    public Optional<CierreCaja> buscarPorFechaYTurno(Connection cn, LocalDate fecha, String turno)
+            throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM cierre_caja WHERE fecha = ? AND turno = ? ORDER BY id";
-        List<CierreCaja> cierres = listar(sql, new Object[]{fecha, turno});
+        List<CierreCaja> cierres = listar(cn, sql, new Object[]{fecha, turno});
         return cierres.isEmpty() ? Optional.empty() : Optional.of(cierres.get(0));
     }
 
     @Override
     public int insertar(CierreCaja cierre) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertar(cn, cierre);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo abrir el cierre de caja.", e);
+        }
+    }
+
+    @Override
+    public int insertar(Connection cn, CierreCaja cierre) throws DentrixException {
         String sql = "INSERT INTO cierre_caja (fecha, turno, cajero_id, fondo_inicial, historial_fondos, "
                 + "efectivo_sistema, billeteras_sistema, total_sistema, efectivo_contado, tolerancia, estado) "
                 + "VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?::estado_cierre)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, cierre.getFecha());
             ps.setObject(2, cierre.getTurno());
             ps.setObject(3, cierre.getCajeroId());
@@ -123,13 +158,21 @@ public class CierreCajaDAOImpl implements CierreCajaDAO {
 
     @Override
     public boolean actualizar(CierreCaja cierre) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return actualizar(cn, cierre);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo actualizar el cierre de caja.", e);
+        }
+    }
+
+    @Override
+    public boolean actualizar(Connection cn, CierreCaja cierre) throws DentrixException {
         String sql = "UPDATE cierre_caja SET fecha = ?, turno = ?, cajero_id = ?, fondo_inicial = ?, "
                 + "historial_fondos = ?::jsonb, efectivo_sistema = ?, billeteras_sistema = ?, "
                 + "total_sistema = ?, efectivo_contado = ?, tolerancia = ?, motivo_diferencia = ?, "
                 + "estado = ?::estado_cierre, consolidado_por = ?, "
                 + "consolidado_en = ?, acta_generada = ? WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, cierre.getFecha());
             ps.setObject(2, cierre.getTurno());
             ps.setObject(3, cierre.getCajeroId());

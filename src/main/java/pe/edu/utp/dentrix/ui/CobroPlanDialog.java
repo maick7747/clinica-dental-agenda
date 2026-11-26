@@ -26,6 +26,7 @@ import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Pago;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -268,8 +269,9 @@ public final class CobroPlanDialog {
         String modalidad = comboModalidad.getValue() == null ? "EFECTIVO" : comboModalidad.getValue();
         String texto = campoOperacion.getText() == null ? "" : campoOperacion.getText().trim();
         String referencia = texto.isEmpty() ? null : texto;
-        if (!"EFECTIVO".equals(modalidad) && referencia == null) {
-            lblError.setText("RF-08: Yape/Plin/Tarjeta requieren N° de operación");
+        String errorOperacion = Validaciones.validarNumeroOperacion(modalidad, referencia);
+        if (errorOperacion != null) {
+            lblError.setText(errorOperacion);
             return;
         }
         Integer pacienteId = paciente.getId();

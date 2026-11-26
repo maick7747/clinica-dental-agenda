@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -55,29 +56,52 @@
                                         </HBox>
                                         <VBox spacing="5.0" styleClass="card-paciente">
                                             <children>
-                                                <ComboBox fx:id="comboPaciente" maxWidth="Infinity" prefWidth="390.0" styleClass="combo-box, combo-formulario" />
+                                                <VBox spacing="4.0">
+                                                    <children>
+                                                        <ComboBox fx:id="comboPaciente" maxWidth="Infinity" prefHeight="34.0" prefWidth="390.0" styleClass="combo-box, combo-formulario" />
+                                                        <Label fx:id="errorPaciente" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
                                                 <Label fx:id="etiquetaPaciente" styleClass="dato-secundario" text="Selecciona el paciente del cobro" wrapText="true" />
                                             </children>
                                         </VBox>
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
-                                                <Label styleClass="seccion-titulo" text="TRATAMIENTOS A COBRAR" />
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <Label styleClass="seccion-titulo" text="TRATAMIENTOS A COBRAR" />
+                                                        <Label styleClass="dato-secundario" text="Venta directa o item del plan aceptado" wrapText="true" />
+                                                    </children>
+                                                </VBox>
                                                 <Region HBox.hgrow="ALWAYS" styleClass="linea-seccion" />
                                             </children>
                                         </HBox>
-                                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                        <HBox alignment="TOP_LEFT" spacing="8.0">
                                             <children>
-                                                <ComboBox fx:id="comboTratamiento" maxWidth="Infinity" prefWidth="250.0" styleClass="combo-box, combo-formulario" HBox.hgrow="ALWAYS" />
-                                                <Label style="-fx-font-size: 11px;" text="Cant." />
-                                                <TextField fx:id="campoCantidad" prefWidth="55.0" styleClass="text-field, campo-formulario" text="1" />
+                                                <ComboBox fx:id="comboTratamiento" maxWidth="Infinity" prefWidth="180.0" styleClass="combo-box, combo-formulario" HBox.hgrow="ALWAYS" />
+                                                <Label minWidth="28.0" style="-fx-font-size: 11px;" text="Cant.">
+                                                    <HBox.margin>
+                                                        <Insets top="10.0" />
+                                                    </HBox.margin>
+                                                </Label>
+                                                <VBox spacing="2.0" minWidth="112.0" prefWidth="112.0">
+                                                    <children>
+                                                        <TextField fx:id="campoCantidad" prefWidth="55.0" styleClass="text-field, campo-formulario" text="1" />
+                                                        <Label fx:id="errorCantidad" maxWidth="112.0" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
                                             </children>
                                         </HBox>
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
-                                                <TextField fx:id="campoPieza" prefWidth="90.0" promptText="Pieza FDI" styleClass="text-field, campo-formulario" />
-                                                <Button text="Agregar" onAction="#onAgregarLineaClick" />
+                                                <VBox spacing="2.0" minWidth="210.0" prefWidth="210.0">
+                                                    <children>
+                                                        <TextField fx:id="campoPieza" prefWidth="90.0" promptText="Pieza FDI" styleClass="text-field, campo-formulario" />
+                                                        <Label fx:id="errorPieza" maxWidth="210.0" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
+                                                <Button fx:id="btnAgregarLinea" text="Agregar" onAction="#onAgregarLineaClick" />
                                                 <Button text="Quitar" onAction="#onQuitarLineaClick" />
-                                                <Label styleClass="dato-secundario" text="Venta directa o item del plan aceptado" wrapText="true" />
                                             </children>
                                         </HBox>
                                         <TableView fx:id="tablaLineas" prefHeight="160.0" styleClass="table-view, tabla-datos">
@@ -104,8 +128,18 @@
                                         </HBox>
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
-                                                <ComboBox fx:id="comboModalidad" prefWidth="140.0" styleClass="combo-box, combo-formulario" />
-                                                <TextField fx:id="campoOperacion" maxWidth="Infinity" prefWidth="250.0" promptText="N° operacion (Yape / Plin / Tarjeta)" styleClass="text-field, campo-formulario" HBox.hgrow="ALWAYS" />
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <ComboBox fx:id="comboModalidad" prefWidth="140.0" styleClass="combo-box, combo-formulario" />
+                                                        <Label fx:id="errorModalidad" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <TextField fx:id="campoOperacion" maxWidth="Infinity" prefWidth="250.0" promptText="N° operacion (Yape / Plin / Tarjeta)" styleClass="text-field, campo-formulario" />
+                                                        <Label fx:id="errorOperacion" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
                                             </children>
                                         </HBox>
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
@@ -169,7 +203,12 @@
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
                                                 <Label style="-fx-font-size: 11px;" text="N° boleta:" />
-                                                <TextField fx:id="campoNumeroBoleta" prefWidth="150.0" promptText="B001-000458" styleClass="text-field, campo-formulario" />
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <TextField fx:id="campoNumeroBoleta" prefWidth="150.0" promptText="B001-000458" styleClass="text-field, campo-formulario" />
+                                                        <Label fx:id="errorNumeroBoleta" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
                                                 <Button text="Cargar boleta" onAction="#onCargarBoletaClick" />
                                                 <Label fx:id="etiquetaDocumento" styleClass="etiqueta-estado" text="Ingresa el numero de una boleta con saldo para abonar." wrapText="true" HBox.hgrow="ALWAYS" />
                                             </children>
@@ -185,7 +224,12 @@
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
                                                 <Label style="-fx-font-size: 11px;" text="Abonar S/" />
-                                                <TextField fx:id="campoMontoAbono" prefWidth="85.0" promptText="0.00" styleClass="text-field, campo-formulario" />
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <TextField fx:id="campoMontoAbono" prefWidth="85.0" promptText="0.00" styleClass="text-field, campo-formulario" />
+                                                        <Label fx:id="errorMontoAbono" styleClass="mensaje-campo" text="" />
+                                                    </children>
+                                                </VBox>
                                                 <ComboBox fx:id="comboModalidadAbono" prefWidth="110.0" styleClass="combo-box, combo-formulario" />
                                                 <TextField fx:id="campoOpAbono" maxWidth="Infinity" prefWidth="170.0" promptText="N° operacion si no es efectivo" styleClass="text-field, campo-formulario" HBox.hgrow="ALWAYS" />
                                                 <Button defaultButton="true" styleClass="button, boton-primario" text="Registrar abono" onAction="#onRegistrarAbonoClick" />

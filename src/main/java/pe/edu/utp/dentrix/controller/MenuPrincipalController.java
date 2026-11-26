@@ -7,25 +7,18 @@ import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import pe.edu.utp.dentrix.config.AppContext;
 import pe.edu.utp.dentrix.config.SesionActual;
+import pe.edu.utp.dentrix.model.Paciente;
+import pe.edu.utp.dentrix.seguridad.Accion;
 import pe.edu.utp.dentrix.ui.Navegador;
 
 import java.io.IOException;
 import java.util.List;
 
 public class MenuPrincipalController {
-
-    private static final String FXML_LOGIN = "/pe/edu/utp/dentrix/fxml/login.fxml";
-    private static final String FXML_SALA_ESPERA = "/pe/edu/utp/dentrix/fxml/sala-espera.fxml";
-    private static final String FXML_PACIENTES = "/pe/edu/utp/dentrix/fxml/pacientes.fxml";
-    private static final String FXML_AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
-    private static final String FXML_FICHA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
-    private static final String FXML_CAJA = "/pe/edu/utp/dentrix/fxml/caja.fxml";
-    private static final String FXML_REPORTES = "/pe/edu/utp/dentrix/fxml/reportes.fxml";
-    private static final String FXML_CONFIGURACION = "/pe/edu/utp/dentrix/fxml/configuracion.fxml";
-    private static final String FXML_USUARIOS = "/pe/edu/utp/dentrix/fxml/usuarios.fxml";
 
     @FXML
     private Label etiquetaUsuario;
@@ -38,6 +31,15 @@ public class MenuPrincipalController {
 
     @FXML
     private Label etiquetaPantalla;
+
+    @FXML
+    private HBox chipPacienteBox;
+
+    @FXML
+    private Label chipPacienteTexto;
+
+    @FXML
+    private Button btnQuitarPaciente;
 
     @FXML
     private StackPane panelContenido;
@@ -103,8 +105,8 @@ public class MenuPrincipalController {
         mostrar(btnReportes, esAdmin);
         mostrar(btnUsuarios, esAdmin);
         mostrar(btnConfiguracion, esAdmin);
+        Navegador.reiniciar();
         Navegador.registrar(this::cargar);
-        activar(btnInicio);
         cargar(Navegador.INICIO);
     }
 
@@ -123,51 +125,146 @@ public class MenuPrincipalController {
     }
 
     private void cargar(String fxml) {
+        Accion accionPantalla = accionDePantalla(fxml);
+        if (accionPantalla != null && !AppContext.get().autorizador().puede(accionPantalla)) {
+            mostrarAlerta("Tu rol no accede a esta pantalla.");
+            return;   // NO navega
+        }
         try {
             Parent raiz = FXMLLoader.load(getClass().getResource(fxml));
             panelContenido.getChildren().setAll(raiz);
         } catch (IOException e) {
             mostrarAlerta("No se pudo abrir la pantalla: " + e.getMessage());
         }
+        reflejarPantalla(fxml);
+        refrescarChipPaciente();
+    }
+
+    /**
+     * Refleja en la barra superior el paciente que esta en atencion, o lo oculta si no hay.
+     */
+    public void refrescarChipPaciente() {
+        Paciente p = AppContext.get().sesion().getPacienteEnAtencion();
+        boolean hay = p != null;
+        chipPacienteBox.setVisible(hay);
+        chipPacienteBox.setManaged(hay);
+        btnQuitarPaciente.setVisible(hay);
+        btnQuitarPaciente.setManaged(hay);
+        if (hay) {
+            chipPacienteTexto.setText("Paciente en atención: "
+                    + p.getApellidos() + ", " + p.getNombres() + " (" + p.getDni() + ")");
+        } else {
+            chipPacienteTexto.setText("");
+        }
+    }
+
+    @FXML
+    private void onQuitarPacienteClick() {
+        AppContext.get().sesion().setPacienteEnAtencion(null);
+        refrescarChipPaciente();
+    }
+
+    /**
+     * Refleja en la sidebar y en el titulo la pantalla que se acaba de cargar, venga
+     * del menu, del dashboard o de un controlador.
+     */
+    private void reflejarPantalla(String fxml) {
+        Button boton = botonDePantalla(fxml);
+        if (boton == null) {
+            return;   // pantalla sin entrada en el menu: deja el resaltado como esta
+        }
+        activar(boton);
+        String titulo = tituloDePantalla(fxml);
+        if (titulo != null) {
+            etiquetaPantalla.setText(titulo);
+        }
+    }
+
+    private Button botonDePantalla(String fxml) {
+        if (fxml == null) {
+            return null;
+        }
+        return switch (fxml) {
+            case Navegador.INICIO -> btnInicio;
+            case Navegador.SALA_ESPERA -> btnSalaEspera;
+            case Navegador.PACIENTES -> btnPacientes;
+            case Navegador.AGENDA -> btnAgenda;
+            case Navegador.FICHA_CLINICA -> btnFicha;
+            case Navegador.PRESUPUESTOS -> btnPresupuestos;
+            case Navegador.EJECUCION -> btnEjecucion;
+            case Navegador.CAJA -> btnCaja;
+            case Navegador.REPORTES -> btnReportes;
+            case Navegador.USUARIOS -> btnUsuarios;
+            case Navegador.CONFIGURACION -> btnConfiguracion;
+            default -> null;
+        };
+    }
+
+    private String tituloDePantalla(String fxml) {
+        return switch (fxml) {
+            case Navegador.INICIO -> "— Consola Principal";
+            case Navegador.SALA_ESPERA -> "— Sala de espera";
+            case Navegador.PACIENTES -> "— Pacientes";
+            case Navegador.AGENDA -> "— Agenda";
+            case Navegador.FICHA_CLINICA -> "— Ficha clínica";
+            case Navegador.PRESUPUESTOS -> "— Presupuestos";
+            case Navegador.EJECUCION -> "— Ejecución de sesiones";
+            case Navegador.CAJA -> "— Caja / Cobros";
+            case Navegador.REPORTES -> "— Reportes";
+            case Navegador.USUARIOS -> "— Usuarios y accesos";
+            case Navegador.CONFIGURACION -> "— Configuración";
+            default -> null;
+        };
+    }
+
+    /**
+     * Accion de pantalla que protege cada modulo; {@code null} = libre para todos
+     * (dashboard y login).
+     */
+    private Accion accionDePantalla(String fxml) {
+        if (fxml == null) {
+            return null;
+        }
+        return switch (fxml) {
+            case Navegador.SALA_ESPERA -> Accion.SALA_VER;
+            case Navegador.PACIENTES -> Accion.PACIENTES_VER;
+            case Navegador.AGENDA -> Accion.AGENDA_VER;
+            case Navegador.FICHA_CLINICA -> Accion.FICHA_VER;
+            case Navegador.PRESUPUESTOS -> Accion.PRESUPUESTO_VER;
+            case Navegador.EJECUCION -> Accion.EJECUCION_VER;
+            case Navegador.CAJA -> Accion.CAJA_VER;
+            case Navegador.REPORTES -> Accion.REPORTES_VER;
+            case Navegador.USUARIOS -> Accion.USUARIO_VER;
+            case Navegador.CONFIGURACION -> Accion.CONFIG_VER;
+            default -> null;
+        };
     }
 
     @FXML
     private void onModuloClick(ActionEvent evento) {
         Button boton = (Button) evento.getSource();
-        activar(boton);
         if (boton == btnInicio) {
-            etiquetaPantalla.setText("— Consola Principal");
-            cargar(Navegador.INICIO);
+            Navegador.ir(Navegador.INICIO);
         } else if (boton == btnSalaEspera) {
-            etiquetaPantalla.setText("— Sala de espera");
-            cargar(FXML_SALA_ESPERA);
+            Navegador.ir(Navegador.SALA_ESPERA);
         } else if (boton == btnPacientes) {
-            etiquetaPantalla.setText("— Pacientes");
-            cargar(FXML_PACIENTES);
+            Navegador.ir(Navegador.PACIENTES);
         } else if (boton == btnAgenda) {
-            etiquetaPantalla.setText("— Agenda");
-            cargar(FXML_AGENDA);
+            Navegador.ir(Navegador.AGENDA);
         } else if (boton == btnFicha) {
-            etiquetaPantalla.setText("— Ficha clínica");
-            cargar(FXML_FICHA);
+            Navegador.ir(Navegador.FICHA_CLINICA);
         } else if (boton == btnPresupuestos) {
-            etiquetaPantalla.setText("— Presupuestos");
-            cargar(Navegador.PRESUPUESTOS);
+            Navegador.ir(Navegador.PRESUPUESTOS);
         } else if (boton == btnEjecucion) {
-            etiquetaPantalla.setText("— Ejecución de sesiones");
-            cargar(Navegador.EJECUCION);
+            Navegador.ir(Navegador.EJECUCION);
         } else if (boton == btnCaja) {
-            etiquetaPantalla.setText("— Caja / Cobros");
-            cargar(FXML_CAJA);
+            Navegador.ir(Navegador.CAJA);
         } else if (boton == btnReportes) {
-            etiquetaPantalla.setText("— Reportes");
-            cargar(FXML_REPORTES);
+            Navegador.ir(Navegador.REPORTES);
         } else if (boton == btnUsuarios) {
-            etiquetaPantalla.setText("— Usuarios y accesos");
-            cargar(FXML_USUARIOS);
+            Navegador.ir(Navegador.USUARIOS);
         } else if (boton == btnConfiguracion) {
-            etiquetaPantalla.setText("— Configuración");
-            cargar(FXML_CONFIGURACION);
+            Navegador.ir(Navegador.CONFIGURACION);
         }
     }
 
@@ -183,7 +280,8 @@ public class MenuPrincipalController {
     private void onSalirClick() throws IOException {
         AppContext.get().sesion().cerrar();
         Navegador.limpiar();
-        Parent root = FXMLLoader.load(getClass().getResource(FXML_LOGIN));
+        Navegador.reiniciar();
+        Parent root = FXMLLoader.load(getClass().getResource(Navegador.LOGIN));
         btnInicio.getScene().setRoot(root);
     }
 }

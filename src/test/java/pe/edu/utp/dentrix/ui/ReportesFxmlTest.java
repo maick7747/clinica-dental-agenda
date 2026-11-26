@@ -3,6 +3,7 @@ package pe.edu.utp.dentrix.ui;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
@@ -103,6 +104,19 @@ class ReportesFxmlTest {
         assertEquals(desde, enFx(campoDesde::getValue), "El periodo debe arrancar el primer dia del mes");
         assertEquals(hoy, enFx(campoHasta::getValue), "El periodo debe cerrar hoy");
         assertEquals(hoy, enFx(campoFecha::getValue), "Los KPIs del dia deben apuntar a hoy");
+
+        Button exportarCsv = enFx(() -> (Button) pantalla.lookup("#btnExportarCsv"));
+        Button exportarExcel = enFx(() -> (Button) pantalla.lookup("#btnExportarExcel"));
+        assertNotNull(exportarCsv, "Falta el boton Exportar CSV");
+        assertNotNull(exportarExcel, "Falta el boton Exportar Excel");
+        assertTrue(enFx(exportarCsv::isVisible), "El boton Exportar CSV debe ser visible");
+        assertTrue(enFx(exportarExcel::isVisible), "El boton Exportar Excel debe ser visible");
+        assertTrue(enFx(exportarCsv::getText).toLowerCase().contains("csv"),
+                "El boton debe indicar la exportacion CSV: " + enFx(exportarCsv::getText));
+        assertTrue(enFx(exportarExcel::getText).toLowerCase().contains("excel"),
+                "El boton debe indicar la exportacion Excel: " + enFx(exportarExcel::getText));
+        assertNotNull(enFx(exportarCsv::getOnAction), "El boton Exportar CSV debe tener una accion");
+        assertNotNull(enFx(exportarExcel::getOnAction), "El boton Exportar Excel debe tener una accion");
 
         for (String id : List.of("kpiMesRecaudado", "kpiMesAtendidas", "kpiMesNoShow",
                 "kpiSaldoTotal", "kpiSaldoPacientes", "kpiCitas", "kpiEnSala", "kpiRecaudado",

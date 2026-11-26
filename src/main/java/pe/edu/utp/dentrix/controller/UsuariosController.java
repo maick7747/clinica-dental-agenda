@@ -23,6 +23,9 @@ import pe.edu.utp.dentrix.service.UsuarioService;
 import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.util.List;
 
@@ -43,6 +46,7 @@ public class UsuariosController {
             new PermisoRol("Agenda de citas", "Total", "Consulta", "Total"),
             new PermisoRol("Caja / cobros", "Total", "Sin acceso", "Total"),
             new PermisoRol("Configuracion", "Total", "Sin acceso", "Sin acceso"));
+    private final Formulario formulario = new Formulario();
 
     @FXML private TextField campoUsername;
     @FXML private TextField campoNombres;
@@ -56,6 +60,12 @@ public class UsuariosController {
     @FXML private ComboBox<String> comboEstado;
     @FXML private Label etiquetaModo;
     @FXML private Label etiquetaError;
+    @FXML private Label errorUsername;
+    @FXML private Label errorNombres;
+    @FXML private Label errorApellidos;
+    @FXML private Label errorDni;
+    @FXML private Label errorRol;
+    @FXML private Label errorClave;
     @FXML private Label etiquetaConteo;
     @FXML private Label etiquetaSesiones;
     @FXML private Label avatarUsuario;
@@ -77,6 +87,23 @@ public class UsuariosController {
 
     @FXML
     private void initialize() {
+        formulario.agregar(CampoValidado.texto(campoUsername, errorUsername)
+                        .regla(Validaciones::usuario))
+                .agregar(CampoValidado.texto(campoNombres, errorNombres)
+                        .regla(v -> Validaciones.requerido(v, "Los nombres")))
+                .agregar(CampoValidado.texto(campoApellidos, errorApellidos)
+                        .regla(v -> Validaciones.requerido(v, "Los apellidos")))
+                .agregar(CampoValidado.texto(campoDni, errorDni)
+                        .regla(v -> v == null || v.isBlank() ? null : Validaciones.dni(v)))
+                .agregar(CampoValidado.combo(comboRol, errorRol)
+                        .regla(v -> Validaciones.requerido(v, "El rol")))
+                .agregar(CampoValidado.texto(campoClave, errorClave)
+                        .regla(v -> {
+                            if (v == null || v.isBlank()) {
+                                return idEnEdicion == null ? "Completa la clave" : null;
+                            }
+                            return v.length() < 8 ? "La clave debe tener al menos 8 caracteres" : null;
+                        }));
         comboRol.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Rol rol) {
@@ -184,7 +211,7 @@ public class UsuariosController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
     }
 
     @FXML
@@ -217,6 +244,9 @@ public class UsuariosController {
     @FXML
     private void onGuardarClick() {
         try {
+            if (!formulario.validar()) {
+                return;
+            }
             Usuario usuario = construir();
             String clave = campoClave.getText() == null ? "" : campoClave.getText();
             String estadoElegido = comboEstado.getValue();

@@ -6,6 +6,7 @@ import pe.edu.utp.dentrix.dao.PacienteDAO;
 import pe.edu.utp.dentrix.dao.impl.PacienteDAOImpl;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Paciente;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,8 +14,15 @@ import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,7 +31,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class PacienteServiceTest {
 
     private final PacienteDAO pacienteDAO = new PacienteDAOImpl();
-    private final PacienteService servicio = new PacienteService(pacienteDAO);
+    private final PacienteService servicio = new PacienteService(pacienteDAO, Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();
@@ -57,6 +65,15 @@ class PacienteServiceTest {
         }
     }
 
+    private int maximoIdPaciente() throws Exception {
+        try (Connection cn = ConexionBD.abrir();
+             PreparedStatement ps = cn.prepareStatement("SELECT COALESCE(MAX(id), 0) FROM paciente");
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getInt(1);
+        }
+    }
+
     @Test
     void registraUnPacienteTemporalYGeneraElCodigoHc() throws Exception {
         assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
@@ -81,6 +98,83 @@ class PacienteServiceTest {
             if (creado != null && creado.getId() != null) {
                 pacienteDAO.eliminar(creado.getId());
             }
+        }
+    }
+
+    @Test
+    void registraDosPacientesYAsignaCodigosHcDistintosYCorrelativos() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        limpiar("90000016");
+        limpiar("90000017");
+        Paciente primero = null;
+        Paciente segundo = null;
+        try {
+            int maximoAntesPrimero = maximoIdPaciente();
+            primero = servicio.registrar(pacienteTemporal("90000016", "Pruebas Temporal", "Carmen"));
+            int maximoAntesSegundo = maximoIdPaciente();
+            segundo = servicio.registrar(pacienteTemporal("90000017", "Pruebas Temporal", "Daniel"));
+
+            assertEquals(String.format("HC-%06d", maximoAntesPrimero + 1), primero.getCodigoHc(),
+                    "El código HC se calcula con el máximo id vigente más uno");
+            assertEquals(String.format("HC-%06d", maximoAntesSegundo + 1), segundo.getCodigoHc(),
+                    "El código HC se calcula con el máximo id vigente más uno");
+            assertNotEquals(primero.getCodigoHc(), segundo.getCodigoHc(),
+                    "Dos altas no pueden compartir el código de historia clínica");
+            int numeroPrimero = Integer.parseInt(primero.getCodigoHc().substring("HC-".length()));
+            int numeroSegundo = Integer.parseInt(segundo.getCodigoHc().substring("HC-".length()));
+            assertTrue(numeroSegundo > numeroPrimero,
+                    "Los códigos HC deben ser crecientes: "
+                            + primero.getCodigoHc() + " y " + segundo.getCodigoHc());
+        } finally {
+            if (primero != null && primero.getId() != null) {
+                pacienteDAO.eliminar(primero.getId());
+            }
+            if (segundo != null && segundo.getId() != null) {
+                pacienteDAO.eliminar(segundo.getId());
+            }
+            limpiar("90000016");
+            limpiar("90000017");
+        }
+    }
+
+    @Test
+    void registrosConcurrentesNoRepitenElCodigoHc() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        limpiar("90000018");
+        limpiar("90000019");
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch listos = new CountDownLatch(2);
+        CountDownLatch salida = new CountDownLatch(1);
+        Paciente primero = null;
+        Paciente segundo = null;
+        try {
+            Callable<Paciente> altaA = () -> {
+                listos.countDown();
+                salida.await(10, TimeUnit.SECONDS);
+                return servicio.registrar(pacienteTemporal("90000018", "Pruebas Concurrente", "Ana"));
+            };
+            Callable<Paciente> altaB = () -> {
+                listos.countDown();
+                salida.await(10, TimeUnit.SECONDS);
+                return servicio.registrar(pacienteTemporal("90000019", "Pruebas Concurrente", "Beto"));
+            };
+            Future<Paciente> futuroA = pool.submit(altaA);
+            Future<Paciente> futuroB = pool.submit(altaB);
+            assertTrue(listos.await(10, TimeUnit.SECONDS), "Los dos hilos deben quedar listos");
+            salida.countDown();
+            primero = futuroA.get(30, TimeUnit.SECONDS);
+            segundo = futuroB.get(30, TimeUnit.SECONDS);
+
+            assertNotEquals(primero.getCodigoHc(), segundo.getCodigoHc(),
+                    "Las altas concurrentes no pueden repetir el código HC");
+            assertTrue(primero.getCodigoHc().matches("HC-\\d{6}"),
+                    "El código debe conservar el formato HC-nnnnnn: " + primero.getCodigoHc());
+            assertTrue(segundo.getCodigoHc().matches("HC-\\d{6}"),
+                    "El código debe conservar el formato HC-nnnnnn: " + segundo.getCodigoHc());
+        } finally {
+            pool.shutdownNow();
+            limpiar("90000018");
+            limpiar("90000019");
         }
     }
 

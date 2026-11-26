@@ -51,9 +51,33 @@ public class TarifarioDAOImpl implements TarifarioDAO {
 
     @Override
     public Optional<Tarifario> buscarPorId(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el tarifario.", e);
+        }
+    }
+
+    @Override
+    public Optional<Tarifario> buscarPorId(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM tarifario WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(leer(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el tarifario.", e);
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<Tarifario> buscarPorIdParaActualizar(Connection cn, Long id) throws DentrixException {
+        String sql = "SELECT " + COLUMNAS + " FROM tarifario WHERE id = ? FOR UPDATE";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -68,10 +92,18 @@ public class TarifarioDAOImpl implements TarifarioDAO {
 
     @Override
     public Optional<Tarifario> buscarPublicado() throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPublicado(cn);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el tarifario publicado.", e);
+        }
+    }
+
+    @Override
+    public Optional<Tarifario> buscarPublicado(Connection cn) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM tarifario WHERE estado = 'PUBLICADO' "
                 + "ORDER BY version DESC LIMIT 1";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql);
+        try (PreparedStatement ps = cn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return Optional.of(leer(rs));
@@ -100,13 +132,21 @@ public class TarifarioDAOImpl implements TarifarioDAO {
 
     @Override
     public List<TarifarioItem> listarItems(Long tarifarioId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarItems(cn, tarifarioId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron listar los items del tarifario.", e);
+        }
+    }
+
+    @Override
+    public List<TarifarioItem> listarItems(Connection cn, Long tarifarioId) throws DentrixException {
         String sql = "SELECT ti.id, ti.tarifario_id, ti.tratamiento_id, t.nombre AS tratamiento_nombre, "
                 + "ti.precio FROM tarifario_item ti "
                 + "JOIN tratamiento t ON t.id = ti.tratamiento_id "
                 + "WHERE ti.tarifario_id = ? ORDER BY t.codigo";
         List<TarifarioItem> items = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setLong(1, tarifarioId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -140,9 +180,17 @@ public class TarifarioDAOImpl implements TarifarioDAO {
 
     @Override
     public int ultimaVersion() throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return ultimaVersion(cn);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo obtener la ultima version del tarifario.", e);
+        }
+    }
+
+    @Override
+    public int ultimaVersion(Connection cn) throws DentrixException {
         String sql = "SELECT COALESCE(MAX(version), 0) FROM tarifario";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql);
+        try (PreparedStatement ps = cn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         } catch (SQLException e) {
@@ -152,10 +200,18 @@ public class TarifarioDAOImpl implements TarifarioDAO {
 
     @Override
     public Long insertar(Tarifario tarifario) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertar(cn, tarifario);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el tarifario.", e);
+        }
+    }
+
+    @Override
+    public Long insertar(Connection cn, Tarifario tarifario) throws DentrixException {
         String sql = "INSERT INTO tarifario (version, moneda, vigencia_desde, vigencia_hasta, estado, "
                 + "motivo, creado_por) VALUES (?, ?, ?, ?, ?::estado_tarifario, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, tarifario.getVersion());
             ps.setString(2, tarifario.getMoneda() == null ? "PEN" : tarifario.getMoneda());
             ps.setObject(3, tarifario.getVigenciaDesde());
@@ -177,9 +233,17 @@ public class TarifarioDAOImpl implements TarifarioDAO {
 
     @Override
     public void insertarItem(TarifarioItem item) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            insertarItem(cn, item);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el item del tarifario.", e);
+        }
+    }
+
+    @Override
+    public void insertarItem(Connection cn, TarifarioItem item) throws DentrixException {
         String sql = "INSERT INTO tarifario_item (tarifario_id, tratamiento_id, precio) VALUES (?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, item.getTarifarioId());
             ps.setObject(2, item.getTratamientoId());
             ps.setBigDecimal(3, item.getPrecio());
@@ -201,6 +265,21 @@ public class TarifarioDAOImpl implements TarifarioDAO {
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new DentrixException("No se pudo actualizar el precio del tarifario.", e);
+        }
+    }
+
+    @Override
+    public void fijarPrecio(Connection cn, Long tarifarioId, Integer tratamientoId, BigDecimal precio)
+            throws DentrixException {
+        String sql = "INSERT INTO tarifario_item (tarifario_id, tratamiento_id, precio) VALUES (?, ?, ?) "
+                + "ON CONFLICT (tarifario_id, tratamiento_id) DO UPDATE SET precio = EXCLUDED.precio";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setLong(1, tarifarioId);
+            ps.setInt(2, tratamientoId);
+            ps.setBigDecimal(3, precio);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo fijar el precio del tarifario.", e);
         }
     }
 

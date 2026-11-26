@@ -98,6 +98,12 @@ class UsuariosFxmlTest {
         assertNotNull(pantalla.lookup("#campoClave"), "Falta la clave de la ficha");
         assertNotNull(pantalla.lookup("#etiquetaModo"), "Falta la etiqueta de modo de la ficha");
         assertNotNull(pantalla.lookup("#etiquetaSesiones"), "Falta el contador de cuentas activas");
+        assertNotNull(pantalla.lookup("#errorUsername"), "Falta la etiqueta de error del usuario");
+        assertNotNull(pantalla.lookup("#errorNombres"), "Falta la etiqueta de error de nombres");
+        assertNotNull(pantalla.lookup("#errorApellidos"), "Falta la etiqueta de error de apellidos");
+        assertNotNull(pantalla.lookup("#errorDni"), "Falta la etiqueta de error del DNI");
+        assertNotNull(pantalla.lookup("#errorRol"), "Falta la etiqueta de error del rol");
+        assertNotNull(pantalla.lookup("#errorClave"), "Falta la etiqueta de error de la clave");
 
         ComboBox<?> comboEstado = (ComboBox<?>) pantalla.lookup("#comboEstado");
         assertNotNull(comboEstado, "Falta el estado del usuario en la ficha");

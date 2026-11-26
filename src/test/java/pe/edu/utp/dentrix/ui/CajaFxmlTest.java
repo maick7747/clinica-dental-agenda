@@ -97,6 +97,13 @@ class CajaFxmlTest {
         assertNotNull(pantalla.lookup("#comboModalidad"), "Falta la modalidad de cobro");
         assertNotNull(pantalla.lookup("#campoOperacion"), "Falta el numero de operacion");
         assertNotNull(pantalla.lookup("#campoObservacion"), "Falta la observacion del cobro");
+        assertNotNull(pantalla.lookup("#errorPaciente"), "Falta la etiqueta de error del paciente");
+        assertNotNull(pantalla.lookup("#errorCantidad"), "Falta la etiqueta de error de la cantidad");
+        assertNotNull(pantalla.lookup("#errorPieza"), "Falta la etiqueta de error de la pieza");
+        assertNotNull(pantalla.lookup("#errorModalidad"), "Falta la etiqueta de error de la modalidad");
+        assertNotNull(pantalla.lookup("#errorOperacion"), "Falta la etiqueta de error del numero de operacion");
+        assertNotNull(pantalla.lookup("#errorNumeroBoleta"), "Falta la etiqueta de error del numero de boleta");
+        assertNotNull(pantalla.lookup("#errorMontoAbono"), "Falta la etiqueta de error del monto del abono");
         Button btnCobrarPlan = (Button) pantalla.lookup("#btnCobrarPlan");
         assertNotNull(btnCobrarPlan, "La pantalla de caja debe tener el boton de cobrar plan aceptado");
         assertNotNull(pantalla.lookup("#btnEmitirBoleta"), "Falta el boton de emitir boleta");

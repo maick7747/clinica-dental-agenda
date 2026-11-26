@@ -1,14 +1,15 @@
 # Dentrix — Sistema de Gestión Clínica
 
 Proyecto del curso **Integrador I (UTP)**: aplicación **JavaFX + PostgreSQL** para la
-gestión integral de un centro odontológico (9 módulos / 13 vistas, ver informe APF2).
+gestión integral de un centro odontológico (12 pantallas base y 4 nuevas; ver el informe APF3 en `docs/informe/`).
 
-Repo: `https://github.com/maick7747/clinica-dental-agenda` (privado del equipo).
-IDE del equipo: **Apache NetBeans**.
+Repo: `https://github.com/maick7747/clinica-dental-agenda` (privado; APF3 individual).
+IDE: **Apache NetBeans**.
+Informe APF3: `docs/informe/Informe_APF3_Dentrix.docx` · Javadoc: `docs/javadoc/apidocs/index.html`.
 
 ---
 
-## 1. Identidad del proyecto (decidido por el equipo)
+## 1. Identidad del proyecto
 
 | Campo | Valor |
 |---|---|
@@ -16,11 +17,11 @@ IDE del equipo: **Apache NetBeans**.
 | artifactId | `dentrix-dental` |
 | Paquete raíz | `pe.edu.utp.dentrix` |
 | Clase principal | `pe.edu.utp.dentrix.DentrixApp` |
-| Base de datos | PostgreSQL 15+, esquema `dentrix`, BD `dentrix_db` |
+| Base de datos | PostgreSQL 18, base `dentrix`, esquema `dentrix` (39 tablas, 14 vistas, 72 triggers) |
 | JDK | 25 (cumple RNF-04: JVM 17+) |
 | UI | JavaFX 25 + FXML (Scene Builder) |
 
-**JavaFX, no Swing.** Decisión del equipo del 06/10 (ver `Comparativa-Swing/COMPARATIVA.md`
+**JavaFX, no Swing.** Decisión del 06/10 conservada en el APF3 (ver `Comparativa-Swing/COMPARATIVA.md`
 en la carpeta del proyecto): estética actual, separación vista/lógica y tecnología vigente.
 El prototipo Swing `AgendaFrame` quedó de referencia en `demos/agenda-swing/`
 (fuera de `src`: no se compila con Maven).
@@ -54,8 +55,7 @@ El prototipo Swing `AgendaFrame` quedó de referencia en `demos/agenda-swing/`
    ```
 
 ### Paso 3 — Clonar el proyecto
-1. Acepta la invitación de colaborador (correo de GitHub).
-2. Clona: `git clone https://github.com/maick7747/clinica-dental-agenda.git`
+1. Clona el repositorio con la cuenta del autor: `git clone https://github.com/maick7747/clinica-dental-agenda.git`
 
 ### Paso 4 — Registrar el JDK 25 en NetBeans
 `Tools → Java Platforms → Add Platform…` → `Java Standard Edition` → carpeta
@@ -71,8 +71,8 @@ El prototipo Swing `AgendaFrame` quedó de referencia en `demos/agenda-swing/`
 Sin esto falla con `release version 25 not supported`.
 
 ### Paso 7 — Base de datos (una sola vez por persona)
-1. Crea tu BD local con tus iniciales (ej. `dentrix_db_mvg`) o usa `dentrix`.
-2. Ejecuta en orden desde `sql/` (esquema **v2**: 14 tablas, modelo aprobado):
+1. Crea la base `dentrix` (o usa la existente) y su esquema `dentrix`.
+2. Aplica en orden los scripts de `sql/`. El núcleo v2 son 14 tablas y las migraciones v3 completan **39 tablas, 14 vistas y 72 triggers** (detalle en `ESTADO_PROYECTO.md`):
    ```
    psql -U postgres -f sql/01_schema_v2.sql
    psql -U postgres -f sql/02_datos_prueba_v2.sql
@@ -89,7 +89,8 @@ Sin esto falla con `release version 25 not supported`.
    ```
    Es **aditivo**: agrega `presupuesto`, `presupuesto_item`, `aceptacion`,
    `consentimiento` e `imputacion`, más las vistas `v_saldo_item` y
-   `v_plan_tratamiento`. No modifica las 14 tablas aprobadas. Documentado en
+   `v_plan_tratamiento`. No modifica las 14 tablas del núcleo v2. Los scripts
+   `03` a `20` completan el esquema v3 sobre la base real. Documentado en
    `Anexo_v3_plan_presupuesto.docx` y en
    `procesos/P3_plan_presupuesto_consentimiento.md`.
 
@@ -115,7 +116,7 @@ dentrix-dental/
 ├── pom.xml
 ├── nbactions.xml                     # F6 → javafx:run
 ├── config.properties.example         # plantilla de conexión (sin secretos)
-├── sql/                              # 01_schema_v2.sql (14 tablas) + 02_datos + 03_optimizacion_rendimiento.sql
+├── sql/                              # 01_schema_v2.sql (núcleo v2) + migraciones v3 hasta 39 tablas
 │                                     # + 02_schema_v3_plan_presupuesto.sql (aditivo, plan/consentimiento)
 ├── docs/modelo_er.md                 # modelo ER con trazabilidad módulo → RF
 ├── demos/agenda-swing/               # prototipo Swing de referencia (no se compila)
@@ -123,13 +124,13 @@ dentrix-dental/
     ├── main/java/pe/edu/utp/dentrix/
     │   ├── DentrixApp.java           # arranque de la aplicación
     │   ├── config/                   # AppConfig + ConexionBD (pool HikariCP)
-    │   ├── model/                    # 1 clase por tabla (14)
-    │   ├── dao/                      # interfaces DAO (1 por tabla)
-    │   ├── dao/impl/                 # implementaciones JDBC (únicos con SQL)
+    │   ├── model/                    # 36 modelos de dominio
+    │   ├── dao/                      # 21 interfaces DAO
+    │   ├── dao.impl/                 # 22 implementaciones JDBC (únicas con SQL)
     │   ├── service/                  # reglas de negocio
     │   ├── controller/               # controllers FXML
-    │   ├── dto/                      # objetos para reportes (M8)
-    │   ├── util/                     # PasswordUtil (BCrypt), Constantes, Validador
+    │   ├── dto/                      # 9 records para reportes y cobro
+    │   ├── util/                     # Validaciones, Csv, ReportesExcel, PasswordUtil, PiezaFdi
     │   └── excepcion/                # DentrixException
     ├── main/resources/pe/edu/utp/dentrix/
     │   ├── fxml/                     # vistas (.fxml)
@@ -147,42 +148,26 @@ plugin Maven solo.
 
 ---
 
-## 5. Librerías del proyecto (Semana 10)
+## 5. Librerías del proyecto (uso real)
 
 | Librería | Uso en el proyecto |
 |---|---|
 | PostgreSQL JDBC | conexión a la BD |
 | HikariCP | pool de conexiones (reúso de conexiones en lugar de reconectar por consulta) |
-| Logback | logging (base del plan de monitoreo, Semana 16) |
-| Guava | utilidades del dominio |
-| Apache Commons Lang3 | validaciones y utilidades de texto |
-| Apache POI | reportes en Excel (M8, RNF-04) |
+| Logback | logging a consola y archivo rotativo `logs/dentrix.log` |
+| Guava | `Csv.fila` (Joiner) y `Csv.campos` (Splitter) |
+| Apache Commons Lang3 | reglas de `Validaciones` y escapado de `Csv.campo` |
+| Apache POI | libro Excel de M8 (`ReportesExcel`, 4 hojas) |
 | jbcrypt | hash de contraseñas (RNF-01) |
-| JUnit 5 | pruebas (Semana 13) |
+| JUnit 5 | 113 pruebas (2 omitidas de forma intencional) |
 
 ---
 
-## 6. Convenciones del equipo (para no pisarse)
+## 6. Convenciones de trabajo
 
-**Ramas** (ya usadas): `main` (estable) ← `dev` (integración) ← `rama/<apellido>`.
-
-```bash
-git checkout dev && git pull
-git checkout -b rama/tu-apellido
-git add -A
-git commit -m "M6: odontograma FDI con estados por pieza"
-git push -u origin rama/tu-apellido
-# En GitHub: Pull Request hacia dev; otro compañero revisa y hace Merge.
-```
-
-**Dueños por módulo** (nadie toca el código de otro sin avisar por el chat):
-
-| Rol | Persona | Módulos |
-|---|---|---|
-| Frontend | Maick Vicente | FXML + controllers de todos los módulos |
-| Backend | Yair Salamán | `model`, `dao`, `dao.impl`, `service`, SQL |
-| Analista/Tester | Yarol Bello | casos de prueba, validación, reportes de pruebas |
-| PM | Marc Anthony Berrocal | documentos, cronograma, sustentación |
+El APF3 es **individual**: el código, los datos y la documentación son del autor
+(VICENTE GUADALUPE, Maick Fernando). El repositorio conserva las ramas de la etapa
+grupal (`main`, `dev`) y la rama de este avance (`rama/apf3`).
 
 **Nombres:** clases `PascalCase`, métodos/variables `camelCase`, tablas y columnas
 `snake_case`, constantes en `MAYUSCULA_SNAKE`.
@@ -192,30 +177,29 @@ git push -u origin rama/tu-apellido
 **Prohibido:**
 - SQL o JDBC dentro de `controller` o FXML.
 - Subir `config.properties`, `.env` o credenciales.
-- Editar archivos de otro módulo sin avisar.
+- Editar a mano `docs/javadoc`, `docs/diagramas` o `docs/informe` (se regeneran con sus scripts).
 - Clases de más de 400 líneas (partirlas: señal de diseño incorrecto).
 
 ---
 
-## 7. Modo de trabajo del equipo (ramas + PR)
+## 7. Modo de trabajo (rama del avance)
 
-Ramas: `main` (estable) ← `dev` (integración) ← `rama/<apellido>` (cada uno).
+Ramas: `main` (estable) · `dev` (integración) · `rama/apf3` (avance actual).
 
 ```bash
-# 1. Trae lo último antes de empezar (o Team → Pull en NetBeans)
-git checkout dev
+# 1. Trae lo último antes de empezar
+git checkout rama/apf3
 git pull
 
-# 2. Crea tu rama (una sola vez por tarea)
-git checkout -b rama/tu-apellido
+# 2. La rama del avance ya existe (no se crea de nuevo)
 
 # 3. Trabaja, guarda y sube
-git add -A
+git add <archivos del cambio>
 git commit -m "Describe tu cambio"
-git push -u origin rama/tu-apellido
+git push -u origin rama/apf3
 
-# 4. En GitHub: Pull requests → New → tu rama hacia dev → pide revisión.
-#    Otro compañero revisa y hace Merge.
+# 4. En GitHub: PR de rama/apf3 hacia dev (PR #1).
+#    El autor revisa el PR y hace el merge.
 ```
 
 Reglas:
@@ -226,15 +210,12 @@ Reglas:
 
 ---
 
-## 8. Las vistas base
+## 8. Vistas FXML
 
-| Archivo | Modelo | Uso |
-|---|---|---|
-| `fxml/menu-principal.fxml` | `VBox` (responsivo) | base de las pantallas nuevas |
-| `fxml/panel-principal.fxml` | `AnchorPane` | experimentación / maquetación libre |
-
-Decisión del equipo: las pantallas del sistema se maquetan sobre **VBox** (responsivo),
-salvo pantallas con posición libre (odontograma, dashboard).
+Las pantallas están en `src/main/resources/pe/edu/utp/dentrix/fxml/` (13 archivos):
+`login`, `dashboard`, `sala-espera`, `pacientes`, `agenda`, `ficha-clinica`, `caja`,
+`presupuesto`, `ejecucion`, `reportes`, `usuarios`, `configuracion` y `menu-principal`.
+Se maquetan sobre VBox responsivo; el odontograma y el panel usan posición libre.
 
 ---
 

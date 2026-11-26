@@ -19,6 +19,7 @@ import pe.edu.utp.dentrix.model.HallazgoDental;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.PlanTratamiento;
 import pe.edu.utp.dentrix.model.Tratamiento;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -38,9 +39,12 @@ class FichaClinicaServiceTest {
 
     private static final String DNI_PRUEBA = "90000021";
     private static final String CODIGO_HC_PRUEBA = "HC-900021";
+    private static final String DNI_ROLLBACK = "90000022";
+    private static final String CODIGO_HC_ROLLBACK = "HC-900022";
 
     private FichaClinicaService nuevoServicio() {
-        return new FichaClinicaService(null, null, null, null, null, null, null);
+        return new FichaClinicaService(null, null, null, null, null, null, null,
+                Autorizador.paraPruebas());
     }
 
     private void limpiarPaciente(PacienteDAOImpl pacienteDAO, FichaClinicaDAOImpl fichaDAO,
@@ -143,7 +147,7 @@ class FichaClinicaServiceTest {
         TratamientoDAOImpl tratamientoDAO = new TratamientoDAOImpl();
 
         FichaClinicaService service = new FichaClinicaService(fichaDAO, diagnosticoDAO, hallazgoDAO,
-                planDAO, citaDAO, cie10DAO, tratamientoDAO);
+                planDAO, citaDAO, cie10DAO, tratamientoDAO, Autorizador.paraPruebas());
 
         Cita citaOdontologo = citaDAO.listarTodas().stream()
                 .filter(c -> "CITA".equals(c.getTipo()) && c.getUsuarioId() != null)
@@ -220,6 +224,95 @@ class FichaClinicaServiceTest {
             service.derivarACaja(idFicha);
             assertTrue(service.esCobrable(idFicha), "La ficha derivada debe ser cobrable");
             assertEquals("ACEPTADA", service.buscarPorId(idFicha).getEstadoDerivacion());
+        } finally {
+            try {
+                if (pacienteId != null) {
+                    limpiarPaciente(pacienteDAO, fichaDAO, diagnosticoDAO, hallazgoDAO, planDAO, pacienteId);
+                }
+            } catch (DentrixException ignorada) {
+            }
+        }
+    }
+
+    @Test
+    void registrarDiagnosticoRevirteElCambioDePrincipalSiFallaLaInsercion() throws Exception {
+        Connection conexion = null;
+        try {
+            conexion = ConexionBD.abrir();
+        } catch (DentrixException e) {
+            conexion = null;
+        }
+        assumeTrue(conexion != null, "config.properties o BD no disponibles: se omite esta prueba");
+        conexion.close();
+
+        PacienteDAOImpl pacienteDAO = new PacienteDAOImpl();
+        FichaClinicaDAOImpl fichaDAO = new FichaClinicaDAOImpl();
+        FichaDiagnosticoDAOImpl diagnosticoDAO = new FichaDiagnosticoDAOImpl();
+        HallazgoDentalDAOImpl hallazgoDAO = new HallazgoDentalDAOImpl();
+        PlanTratamientoDAOImpl planDAO = new PlanTratamientoDAOImpl();
+        CitaDAOImpl citaDAO = new CitaDAOImpl();
+        DiagnosticoCie10DAOImpl cie10DAO = new DiagnosticoCie10DAOImpl();
+        TratamientoDAOImpl tratamientoDAO = new TratamientoDAOImpl();
+
+        FichaClinicaService service = new FichaClinicaService(fichaDAO, diagnosticoDAO, hallazgoDAO,
+                planDAO, citaDAO, cie10DAO, tratamientoDAO, Autorizador.paraPruebas());
+
+        Cita citaOdontologo = citaDAO.listarTodas().stream()
+                .filter(c -> "CITA".equals(c.getTipo()) && c.getUsuarioId() != null)
+                .findFirst()
+                .orElse(null);
+        assumeTrue(citaOdontologo != null, "la semilla no tiene citas con odontologo: se omite esta prueba");
+
+        Paciente previo = pacienteDAO.buscarPorDni(DNI_ROLLBACK).orElse(null);
+        if (previo != null) {
+            limpiarPaciente(pacienteDAO, fichaDAO, diagnosticoDAO, hallazgoDAO, planDAO, previo.getId());
+        }
+
+        Paciente paciente = new Paciente();
+        paciente.setCodigoHc(CODIGO_HC_ROLLBACK);
+        paciente.setDni(DNI_ROLLBACK);
+        paciente.setApellidos("Prueba Rollback");
+        paciente.setNombres("Paciente Dentrix");
+        paciente.setFechaNac(LocalDate.of(1990, 2, 20));
+        paciente.setFechaApertura(LocalDate.now());
+        paciente.setEstado("ACTIVO");
+        paciente.setFechaRegistro(LocalDateTime.now());
+
+        Integer pacienteId = null;
+        try {
+            pacienteDAO.insertar(paciente);
+            Paciente guardado = pacienteDAO.buscarPorDni(DNI_ROLLBACK)
+                    .orElseThrow(() -> new DentrixException("El paciente de prueba no pudo crearse."));
+            pacienteId = guardado.getId();
+
+            FichaClinica fichaNueva = new FichaClinica();
+            fichaNueva.setPacienteId(pacienteId);
+            fichaNueva.setOdontologoId(citaOdontologo.getUsuarioId());
+            Long fichaId = service.crear(fichaNueva).getId();
+
+            service.registrarDiagnostico(fichaId, "K05.1", null, false, "Gingivitis secundaria", null);
+            service.registrarDiagnostico(fichaId, "K02.1", null, true, "Caries principal", null);
+
+            DentrixException fallo = assertThrows(DentrixException.class,
+                    () -> service.registrarDiagnostico(fichaId, "K05.1", null, true,
+                            "Intento duplicado", "Cambio de principal que debe revertirse"));
+            assertTrue(fallo.getMessage().contains("ya esta registrado"),
+                    () -> "La segunda escritura debe fallar por codigo duplicado: " + fallo.getMessage());
+
+            List<FichaDiagnostico> diagnosticos = service.listarDiagnosticos(fichaId);
+            assertEquals(2, diagnosticos.size(),
+                    "El rollback no debe dejar filas nuevas ni quitar las existentes");
+            FichaDiagnostico principal = diagnosticos.stream()
+                    .filter(FichaDiagnostico::isEsPrincipal)
+                    .findFirst()
+                    .orElseThrow(() -> new DentrixException("La ficha quedo sin diagnostico principal"));
+            assertEquals("K02.1", principal.getCie10Codigo(),
+                    "El rollback debe conservar el principal anterior");
+            assertTrue(diagnosticos.stream()
+                            .anyMatch(d -> "K05.1".equals(d.getCie10Codigo()) && !d.isEsPrincipal()),
+                    "K05.1 debe seguir como diagnostico secundario");
+            assertEquals(0, service.historialPrincipal(fichaId).size(),
+                    "El rollback debe borrar la fila de historial del cambio de principal");
         } finally {
             try {
                 if (pacienteId != null) {

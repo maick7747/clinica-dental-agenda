@@ -1,0 +1,43 @@
+@startuml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 30
+
+actor "Administrador" as admin
+actor "Odontologo" as odont
+
+rectangle "Dentrix v3 - Gestion clinica" {
+  usecase "Iniciar sesion" as uc_login
+  usecase "Gestionar usuarios y roles" as uc_usuarios
+  usecase "Configurar tarifario, CIE-10\ny datos de la clinica" as uc_config
+  usecase "Abrir ficha y registrar hallazgos" as uc_ficha
+  usecase "Registrar diagnostico CIE-10" as uc_diag
+  usecase "Crear presupuesto y aceptar" as uc_presupuesto
+  usecase "Enmendar plan aceptado" as uc_enmienda
+  usecase "Abrir y firmar sesion" as uc_sesion
+  usecase "Registrar evolucion y control" as uc_evolucion
+  usecase "Solicitar orden de laboratorio" as uc_lab
+  usecase "Consultar y exportar reportes" as uc_reportes
+}
+
+admin --> uc_login
+admin --> uc_usuarios
+admin --> uc_config
+admin --> uc_reportes
+admin --> uc_presupuesto
+
+odont --> uc_login
+odont --> uc_ficha
+odont --> uc_diag
+odont --> uc_presupuesto
+odont --> uc_enmienda
+odont --> uc_sesion
+odont --> uc_evolucion
+odont --> uc_lab
+odont --> uc_reportes
+
+legend right
+  Odontologo: ficha clinica total; agenda solo consulta; sin caja.
+  Administrador: acceso total; tarifario y configuracion solo el.
+endlegend
+@enduml

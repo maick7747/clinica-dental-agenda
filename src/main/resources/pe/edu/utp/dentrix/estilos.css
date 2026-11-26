@@ -599,3 +599,45 @@
     -fx-background-color: #E2E8F0;
     -fx-text-fill: #475569;
 }
+/* ===== Validacion en vivo (F2) ===== */
+.campo-error {
+    -fx-border-color: #DC2626;
+    -fx-border-width: 2;
+    -fx-background-color: #FEF2F2;
+}
+
+.campo-error:focused {
+    -fx-border-color: #DC2626;
+    -fx-background-color: #FEF2F2;
+}
+
+.mensaje-campo {
+    -fx-text-fill: #DC2626;
+    -fx-font-size: 11px;
+    -fx-wrap-text: true;
+}
+
+/* Refuerzo: el estilo propio del campo (login/formulario) ganaba al de error */
+.campo-login.campo-error,
+.campo-login.campo-error:focused,
+.campo-formulario.campo-error,
+.campo-formulario.campo-error:focused,
+.date-picker.campo-error,
+.date-picker.campo-error:focused,
+.combo-formulario.campo-error,
+.combo-formulario.campo-error:focused {
+    -fx-border-color: #DC2626;
+    -fx-border-width: 2;
+    -fx-background-color: #FEF2F2;
+    -fx-control-inner-background: #FEF2F2;
+}
+
+/* Chip del paciente en atencion en la barra superior del shell */
+.chip-azul {
+    -fx-background-color: #E0E7FF;
+    -fx-text-fill: #3730A3;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 9 3 9;
+    -fx-background-radius: 10;
+}

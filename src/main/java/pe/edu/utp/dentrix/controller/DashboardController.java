@@ -3,6 +3,7 @@ package pe.edu.utp.dentrix.controller;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -14,6 +15,7 @@ import pe.edu.utp.dentrix.model.Cita;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.model.Usuario;
+import pe.edu.utp.dentrix.seguridad.Accion;
 import pe.edu.utp.dentrix.ui.Badges;
 import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
@@ -27,18 +29,6 @@ import java.util.Map;
 import java.util.Optional;
 
 public class DashboardController {
-
-    private static final String FXML_PACIENTES = "/pe/edu/utp/dentrix/fxml/pacientes.fxml";
-
-    private static final String FXML_AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
-
-    private static final String FXML_SALA_ESPERA = "/pe/edu/utp/dentrix/fxml/sala-espera.fxml";
-
-    private static final String FXML_CAJA = "/pe/edu/utp/dentrix/fxml/caja.fxml";
-
-    private static final String FXML_EJECUCION = "/pe/edu/utp/dentrix/fxml/ejecucion.fxml";
-
-    private static final String FXML_REPORTES = "/pe/edu/utp/dentrix/fxml/reportes.fxml";
 
     private static final DateTimeFormatter FECHA_LARGA = DateTimeFormatter.ofPattern(
             "EEEE dd 'de' MMMM 'de' yyyy", new Locale("es", "PE"));
@@ -94,6 +84,24 @@ public class DashboardController {
     @FXML
     private TableColumn<Cita, String> colEstado;
 
+    @FXML
+    private Button btnPacientes;
+
+    @FXML
+    private Button btnAgenda;
+
+    @FXML
+    private Button btnSalaEspera;
+
+    @FXML
+    private Button btnCaja;
+
+    @FXML
+    private Button btnEjecucion;
+
+    @FXML
+    private Button btnReportes;
+
     private final Map<Integer, String> nombresPacientes = new HashMap<>();
     private final Map<Integer, String> dnisPacientes = new HashMap<>();
     private final Map<Integer, String> nombresOdontologos = new HashMap<>();
@@ -117,6 +125,7 @@ public class DashboardController {
         if (!contexto.sesion().activa()) {
             return;
         }
+        aplicarAccesosPorRol(contexto);
         LocalDate hoy = LocalDate.now();
         etiquetaSaludo.setText("Hola, " + contexto.sesion().getNombreCompleto());
         etiquetaAvatar.setText(iniciales(contexto.sesion().getUsuario().getNombres(),
@@ -126,6 +135,27 @@ public class DashboardController {
         TareasFX.ejecutar(() -> cargarTodo(hoy),
                 this::aplicarTodo,
                 error -> kpiCitas.setText("—"));
+    }
+
+    /**
+     * Oculta los accesos rapidos que el rol actual no puede abrir (misma matriz
+     * que el gate de navegacion del shell).
+     */
+    private void aplicarAccesosPorRol(AppContext contexto) {
+        mostrar(btnPacientes, contexto.autorizador().puede(Accion.PACIENTES_VER));
+        mostrar(btnAgenda, contexto.autorizador().puede(Accion.AGENDA_VER));
+        mostrar(btnSalaEspera, contexto.autorizador().puede(Accion.SALA_VER));
+        mostrar(btnCaja, contexto.autorizador().puede(Accion.CAJA_VER));
+        mostrar(btnEjecucion, contexto.autorizador().puede(Accion.EJECUCION_VER));
+        mostrar(btnReportes, contexto.autorizador().puede(Accion.REPORTES_VER));
+    }
+
+    private static void mostrar(Button boton, boolean visible) {
+        if (boton == null) {
+            return;
+        }
+        boton.setVisible(visible);
+        boton.setManaged(visible);
     }
 
     private record DatosDashboard(Map<Integer, String> pacientes, Map<Integer, String> dnis,
@@ -200,37 +230,37 @@ public class DashboardController {
 
     @FXML
     private void onRegistrarPacienteClick() {
-        Navegador.ir(FXML_PACIENTES);
+        Navegador.ir(Navegador.PACIENTES);
     }
 
     @FXML
     private void onPacientesClick() {
-        Navegador.ir(FXML_PACIENTES);
+        Navegador.ir(Navegador.PACIENTES);
     }
 
     @FXML
     private void onAgendaClick() {
-        Navegador.ir(FXML_AGENDA);
+        Navegador.ir(Navegador.AGENDA);
     }
 
     @FXML
     private void onSalaEsperaClick() {
-        Navegador.ir(FXML_SALA_ESPERA);
+        Navegador.ir(Navegador.SALA_ESPERA);
     }
 
     @FXML
     private void onCajaClick() {
-        Navegador.ir(FXML_CAJA);
+        Navegador.ir(Navegador.CAJA);
     }
 
     @FXML
     private void onEjecucionClick() {
-        Navegador.ir(FXML_EJECUCION);
+        Navegador.ir(Navegador.EJECUCION);
     }
 
     @FXML
     private void onReportesClick() {
-        Navegador.ir(FXML_REPORTES);
+        Navegador.ir(Navegador.REPORTES);
     }
 
     private static String iniciales(String nombres, String apellidos) {

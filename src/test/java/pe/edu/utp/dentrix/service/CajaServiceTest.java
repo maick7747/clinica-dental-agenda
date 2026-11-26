@@ -24,6 +24,7 @@ import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Pago;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -39,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,7 +57,8 @@ class CajaServiceTest {
     private final PresupuestoDAO presupuestoDAO = new PresupuestoDAOImpl();
     private final TarifarioService tarifario = new TarifarioService(new TarifarioDAOImpl());
     private final CajaService servicio = new CajaService(pagoDAO, cierreCajaDAO, pacienteDAO,
-            tratamientoDAO, fichaClinicaDAO, presupuestoDAO, tarifario, comprobanteDAO);
+            tratamientoDAO, fichaClinicaDAO, presupuestoDAO, tarifario, comprobanteDAO,
+            Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();
@@ -169,6 +172,33 @@ class CajaServiceTest {
     }
 
     @Test
+    void dosBoletasSeguidasObtienenNumerosDistintos() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        String dni = "90000037";
+        limpiarTodo(dni);
+        try {
+            pacienteDAO.insertar(pacienteTemporal(dni, "Caja Temporal", "Correlativo"));
+            Paciente creado = pacienteDAO.buscarPorDni(dni).orElseThrow();
+
+            Pago primera = servicio.emitirBoleta(creado.getId(), "EFECTIVO", null, null, null, 1, null,
+                    List.of(LineaBoleta.directa(1, 21, 1)));
+            Pago segunda = servicio.emitirBoleta(creado.getId(), "EFECTIVO", null, null, null, 1, null,
+                    List.of(LineaBoleta.directa(2, null, 1)));
+
+            assertNotNull(primera.getNumero(), "La primera boleta debe tener numero");
+            assertNotNull(segunda.getNumero(), "La segunda boleta debe tener numero");
+            assertTrue(primera.getNumero().startsWith("B001-"),
+                    "El numero debe seguir la serie B001: " + primera.getNumero());
+            assertTrue(segunda.getNumero().startsWith("B001-"),
+                    "El numero debe seguir la serie B001: " + segunda.getNumero());
+            assertNotEquals(primera.getNumero(), segunda.getNumero(),
+                    "Dos confirmaciones seguidas no deben repetir el correlativo");
+        } finally {
+            limpiarTodo(dni);
+        }
+    }
+
+    @Test
     void rechazaLaBoletaCuandoLaFichaNoEstaAceptada() throws Exception {
         assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
         limpiarTodo("90000032");
@@ -215,6 +245,210 @@ class CajaServiceTest {
                     "El exceso de saldo debe invocar el RF-08: " + error.getMessage());
         } finally {
             limpiarTodo("90000033");
+        }
+    }
+
+    @Test
+    void noRegistraElAbonoCuandoLaImputacionExcedeElSaldoDelItem() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        String dni = "90000035";
+        limpiarCasoRollback(dni);
+        try {
+            Paciente nuevo = pacienteTemporal(dni, "Caja Temporal", "Rollback");
+            pacienteDAO.insertar(nuevo);
+            Paciente creado = pacienteDAO.buscarPorDni(dni).orElseThrow();
+
+            long itemId = crearItemAceptado(creado.getId());
+
+            Pago borrador = servicio.crearBorrador(creado.getId(), null, 1, null);
+            servicio.agregarItem(borrador.getId(), itemId, "Item con precio inflado",
+                    BigDecimal.ONE, new BigDecimal("200.00"));
+            Pago boleta = servicio.confirmar(borrador.getId(), "EFECTIVO", null);
+            assertEquals(0, new BigDecimal("200.00").compareTo(boleta.getSaldoDeudor()),
+                    "La boleta debe quedar con saldo 200 (precio de la linea)");
+
+            int pagosAntes = contarPagos(creado.getId());
+            DentrixException error = assertThrows(DentrixException.class,
+                    () -> servicio.registrarAbono(boleta.getId(), new BigDecimal("200.00"),
+                            "EFECTIVO", null, 1));
+            String detalle = error.getMessage() + " / "
+                    + (error.getCause() == null ? "" : error.getCause().getMessage());
+            assertTrue(detalle.contains("P5") || detalle.contains("anticipos"),
+                    "La imputacion debe chocar con el saldo del item: " + detalle);
+
+            assertEquals(pagosAntes, contarPagos(creado.getId()),
+                    "La unidad de trabajo debe revertir el pago insertado");
+            assertEquals(0, contarImputaciones(creado.getId()),
+                    "No debe quedar ninguna imputacion del abono fallido");
+        } finally {
+            limpiarCasoRollback(dni);
+        }
+    }
+
+    @Test
+    void revierteLaBoletaCompletaCuandoFallaUnaLineaDelDetalle() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        String dni = "90000036";
+        limpiarCasoRollback(dni);
+        try {
+            Paciente nuevo = pacienteTemporal(dni, "Caja Temporal", "Atomica");
+            pacienteDAO.insertar(nuevo);
+            Paciente creado = pacienteDAO.buscarPorDni(dni).orElseThrow();
+
+            long itemId = crearItemAceptado(creado.getId());
+
+            int pagosAntes = contarPagos(creado.getId());
+
+            DentrixException error = assertThrows(DentrixException.class,
+                    () -> servicio.emitirBoleta(creado.getId(), "EFECTIVO", null, null, null, 1, null,
+                            List.of(LineaBoleta.deItem(itemId), LineaBoleta.deItem(itemId))));
+            assertTrue(error.getMessage().contains("ya fue facturado"),
+                    "La segunda linea debe chocar con el detalle ya insertado en la misma boleta: "
+                            + error.getMessage());
+
+            assertEquals(pagosAntes, contarPagos(creado.getId()),
+                    "La unidad de trabajo no debe dejar ningun pago de la boleta fallida");
+            assertEquals(0, contarItemsDePaciente(creado.getId()),
+                    "No debe quedar ningun comprobante_item de la boleta fallida");
+        } finally {
+            limpiarCasoRollback(dni);
+        }
+    }
+
+    private long crearItemAceptado(Integer pacienteId) throws Exception {
+        try (Connection cn = ConexionBD.abrir()) {
+            long presupuestoId;
+            try (PreparedStatement ps = cn.prepareStatement(
+                    "INSERT INTO presupuesto (paciente_id, creado_por) VALUES (?, 1)",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ps.setInt(1, pacienteId);
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    rs.next();
+                    presupuestoId = rs.getLong(1);
+                }
+            }
+            long itemId;
+            try (PreparedStatement ps = cn.prepareStatement(
+                    "INSERT INTO presupuesto_item (presupuesto_id, tratamiento_id, pieza_fdi, precio_unitario) "
+                            + "VALUES (?, 1, 11, 100.00)",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ps.setLong(1, presupuestoId);
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    rs.next();
+                    itemId = rs.getLong(1);
+                }
+            }
+            try (PreparedStatement ps = cn.prepareStatement(
+                    "UPDATE presupuesto SET estado = 'ACEPTADO' WHERE id = ?")) {
+                ps.setLong(1, presupuestoId);
+                ps.executeUpdate();
+            }
+            return itemId;
+        }
+    }
+
+    private int contarPagos(Integer pacienteId) throws Exception {
+        try (Connection cn = ConexionBD.abrir();
+             PreparedStatement ps = cn.prepareStatement("SELECT COUNT(*) FROM pago WHERE paciente_id = ?")) {
+            ps.setInt(1, pacienteId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    private int contarItemsDePaciente(Integer pacienteId) throws Exception {
+        try (Connection cn = ConexionBD.abrir();
+             PreparedStatement ps = cn.prepareStatement(
+                     "SELECT COUNT(*) FROM comprobante_item WHERE pago_id IN "
+                             + "(SELECT id FROM pago WHERE paciente_id = ?)")) {
+            ps.setInt(1, pacienteId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    private int contarImputaciones(Integer pacienteId) throws Exception {
+        try (Connection cn = ConexionBD.abrir();
+             PreparedStatement ps = cn.prepareStatement(
+                     "SELECT COUNT(*) FROM imputacion WHERE pago_id IN "
+                             + "(SELECT id FROM pago WHERE paciente_id = ?)")) {
+            ps.setInt(1, pacienteId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    private void limpiarCasoRollback(String dni) {
+        try (Connection cn = ConexionBD.abrir()) {
+            Integer pacienteId = null;
+            try (PreparedStatement ps = cn.prepareStatement("SELECT id FROM paciente WHERE dni = ?")) {
+                ps.setString(1, dni);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        pacienteId = rs.getInt(1);
+                    }
+                }
+            }
+            if (pacienteId == null) {
+                return;
+            }
+            boolean autoCommit = cn.getAutoCommit();
+            cn.setAutoCommit(false);
+            try {
+                try (Statement st = cn.createStatement()) {
+                    st.execute("ALTER TABLE pago DISABLE TRIGGER tr_pago_no_delete");
+                    st.execute("ALTER TABLE imputacion DISABLE TRIGGER tr_imputacion_no_delete");
+                    st.execute("ALTER TABLE presupuesto_item DISABLE TRIGGER tr_item_no_delete");
+                    st.execute("ALTER TABLE presupuesto DISABLE TRIGGER tr_presupuesto_no_delete");
+                }
+                try (PreparedStatement ps = cn.prepareStatement(
+                        "DELETE FROM imputacion WHERE pago_id IN "
+                                + "(SELECT id FROM pago WHERE paciente_id = ?)")) {
+                    ps.setInt(1, pacienteId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = cn.prepareStatement(
+                        "DELETE FROM pago WHERE paciente_id = ?")) {
+                    ps.setInt(1, pacienteId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = cn.prepareStatement(
+                        "DELETE FROM presupuesto_item WHERE presupuesto_id IN "
+                                + "(SELECT id FROM presupuesto WHERE paciente_id = ?)")) {
+                    ps.setInt(1, pacienteId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = cn.prepareStatement(
+                        "DELETE FROM presupuesto WHERE paciente_id = ?")) {
+                    ps.setInt(1, pacienteId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = cn.prepareStatement(
+                        "DELETE FROM paciente WHERE id = ?")) {
+                    ps.setInt(1, pacienteId);
+                    ps.executeUpdate();
+                }
+                try (Statement st = cn.createStatement()) {
+                    st.execute("ALTER TABLE pago ENABLE TRIGGER tr_pago_no_delete");
+                    st.execute("ALTER TABLE imputacion ENABLE TRIGGER tr_imputacion_no_delete");
+                    st.execute("ALTER TABLE presupuesto_item ENABLE TRIGGER tr_item_no_delete");
+                    st.execute("ALTER TABLE presupuesto ENABLE TRIGGER tr_presupuesto_no_delete");
+                }
+                cn.commit();
+            } catch (Exception e) {
+                cn.rollback();
+            } finally {
+                cn.setAutoCommit(autoCommit);
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -428,7 +662,8 @@ class CajaServiceTest {
             }
             throw new UnsupportedOperationException(metodo.getName());
         });
-        return new CajaService(null, null, pacientes, null, null, presupuestos, null, null);
+        return new CajaService(null, null, pacientes, null, null, presupuestos, null, null,
+                Autorizador.paraPruebas());
     }
 
     private PresupuestoDAO presupuestosFalsos(Map<Long, PresupuestoItem> items,

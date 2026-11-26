@@ -69,9 +69,17 @@ public class PagoDAOImpl implements PagoDAO {
 
     @Override
     public Optional<Pago> buscarPorId(Long id) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return buscarPorId(cn, id);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo consultar el pago.", e);
+        }
+    }
+
+    @Override
+    public Optional<Pago> buscarPorId(Connection cn, Long id) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM pago WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -144,7 +152,7 @@ public class PagoDAOImpl implements PagoDAO {
     @Override
     public int insertar(Pago pago) throws DentrixException {
         try (Connection cn = ConexionBD.abrir()) {
-            return (int) insertar(cn, pago);
+            return insertar(cn, pago).intValue();
         } catch (SQLException e) {
             throw new DentrixException("No se pudo registrar el pago.", e);
         }
@@ -154,41 +162,46 @@ public class PagoDAOImpl implements PagoDAO {
     public Long insertarConImputaciones(Pago pago, List<Imputacion> imputaciones, Integer usuarioId)
             throws DentrixException {
         try (Connection cn = ConexionBD.abrir()) {
-            cn.setAutoCommit(false);
-            try {
-                long pagoId = insertar(cn, pago);
-                if (imputaciones != null && !imputaciones.isEmpty()) {
-                    String sql = "INSERT INTO imputacion (pago_id, presupuesto_item_id, monto, usuario_id) "
-                            + "VALUES (?, ?, ?, ?)";
-                    try (PreparedStatement ps = cn.prepareStatement(sql)) {
-                        for (Imputacion imputacion : imputaciones) {
-                            ps.setObject(1, pagoId);
-                            ps.setObject(2, imputacion.presupuestoItemId());
-                            ps.setObject(3, imputacion.monto());
-                            ps.setObject(4, usuarioId);
-                            ps.addBatch();
-                        }
-                        ps.executeBatch();
-                    }
-                }
-                cn.commit();
-                return pagoId;
-            } catch (SQLException e) {
-                cn.rollback();
-                throw new DentrixException("No se pudo registrar el abono con sus imputaciones.", e);
-            } catch (DentrixException e) {
-                cn.rollback();
-                throw e;
-            } finally {
-                cn.setAutoCommit(true);
-            }
+            return insertarConImputaciones(cn, pago, imputaciones, usuarioId);
         } catch (SQLException e) {
             throw new DentrixException("No se pudo registrar el abono con sus imputaciones.", e);
         }
     }
 
     @Override
+    public Long insertarConImputaciones(Connection cn, Pago pago, List<Imputacion> imputaciones,
+                                        Integer usuarioId) throws DentrixException {
+        Long pagoId = insertar(cn, pago);
+        if (imputaciones != null && !imputaciones.isEmpty()) {
+            String sql = "INSERT INTO imputacion (pago_id, presupuesto_item_id, monto, usuario_id) "
+                    + "VALUES (?, ?, ?, ?)";
+            try (PreparedStatement ps = cn.prepareStatement(sql)) {
+                for (Imputacion imputacion : imputaciones) {
+                    ps.setObject(1, pagoId);
+                    ps.setObject(2, imputacion.presupuestoItemId());
+                    ps.setObject(3, imputacion.monto());
+                    ps.setObject(4, usuarioId);
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            } catch (SQLException e) {
+                throw new DentrixException("No se pudo registrar el abono con sus imputaciones.", e);
+            }
+        }
+        return pagoId;
+    }
+
+    @Override
     public List<ItemFacturado> listarItemsFacturados(Long pagoId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarItemsFacturados(cn, pagoId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudieron consultar los items facturados de la boleta.", e);
+        }
+    }
+
+    @Override
+    public List<ItemFacturado> listarItemsFacturados(Connection cn, Long pagoId) throws DentrixException {
         String sql = "SELECT presupuesto_item_id, SUM(monto) AS monto FROM ("
                 + "SELECT presupuesto_item_id, precio_unitario * cantidad AS monto "
                 + "FROM plan_tratamiento WHERE pago_id = ? AND presupuesto_item_id IS NOT NULL "
@@ -198,8 +211,7 @@ public class PagoDAOImpl implements PagoDAO {
                 + "WHERE ci.pago_id = ? AND ci.presupuesto_item_id IS NOT NULL AND p.estado = 'EMITIDO'"
                 + ") x GROUP BY presupuesto_item_id ORDER BY presupuesto_item_id";
         List<ItemFacturado> items = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, pagoId);
             ps.setObject(2, pagoId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -213,7 +225,7 @@ public class PagoDAOImpl implements PagoDAO {
         return items;
     }
 
-    private long insertar(Connection cn, Pago pago) throws SQLException, DentrixException {
+    public Long insertar(Connection cn, Pago pago) throws DentrixException {
         String sql = "INSERT INTO pago (numero, tipo, estado, pago_origen_id, fecha, paciente_id, ficha_id, "
                 + "odontologo_id, usuario_caja_id, cierre_id, modalidad, operacion_ref, subtotal, igv, monto, "
                 + "saldo_deudor, estado_pago) "
@@ -245,18 +257,28 @@ public class PagoDAOImpl implements PagoDAO {
                 }
             }
             throw new DentrixException("No se generó el identificador del pago.");
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el pago.", e);
         }
     }
 
     @Override
     public boolean actualizar(Pago pago) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return actualizar(cn, pago);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo actualizar el pago.", e);
+        }
+    }
+
+    @Override
+    public boolean actualizar(Connection cn, Pago pago) throws DentrixException {
         String sql = "UPDATE pago SET numero = ?, tipo = ?::tipo_documento, estado = ?::estado_documento, "
                 + "pago_origen_id = ?, fecha = ?, paciente_id = ?, ficha_id = ?, odontologo_id = ?, "
                 + "usuario_caja_id = ?, cierre_id = ?, modalidad = ?::modalidad_pago, operacion_ref = ?, "
                 + "subtotal = ?, igv = ?, monto = ?, saldo_deudor = ?, estado_pago = ?::estado_pago "
                 + "WHERE id = ?";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, pago.getNumero());
             ps.setString(2, pago.getTipo() == null ? "BOLETA" : pago.getTipo());
             ps.setString(3, pago.getEstado() == null ? "EMITIDO" : pago.getEstado());

@@ -19,10 +19,18 @@ public class FichaDiagnosticoDAOImpl implements FichaDiagnosticoDAO {
 
     @Override
     public List<FichaDiagnostico> listarPorFicha(Long fichaId) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return listarPorFicha(cn, fichaId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo listar los diagnosticos de la ficha: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<FichaDiagnostico> listarPorFicha(Connection cn, Long fichaId) throws DentrixException {
         String sql = "SELECT " + COLUMNAS + " FROM ficha_diagnostico WHERE ficha_id = ? ORDER BY es_principal DESC, cie10_codigo";
         List<FichaDiagnostico> diagnosticos = new ArrayList<>();
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, fichaId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -37,10 +45,18 @@ public class FichaDiagnosticoDAOImpl implements FichaDiagnosticoDAO {
 
     @Override
     public int insertar(FichaDiagnostico diagnostico) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertar(cn, diagnostico);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar el diagnostico: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public int insertar(Connection cn, FichaDiagnostico diagnostico) throws DentrixException {
         String sql = "INSERT INTO ficha_diagnostico (ficha_id, cie10_codigo, pieza_fdi, es_principal, observacion) "
                 + "VALUES (?, ?, ?, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, diagnostico.getFichaId());
             ps.setObject(2, diagnostico.getCie10Codigo());
             ps.setObject(3, diagnostico.getPiezaFdi());
@@ -68,6 +84,16 @@ public class FichaDiagnosticoDAOImpl implements FichaDiagnosticoDAO {
     @Override
     public int reemplazarPrincipal(Long fichaId, String cie10Nuevo, String motivo, Integer usuarioId)
             throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return reemplazarPrincipal(cn, fichaId, cie10Nuevo, motivo, usuarioId);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo cambiar el diagnostico principal: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public int reemplazarPrincipal(Connection cn, Long fichaId, String cie10Nuevo, String motivo,
+                                   Integer usuarioId) throws DentrixException {
         String sql = "WITH anterior AS ("
                 + " UPDATE ficha_diagnostico SET es_principal = FALSE"
                 + "  WHERE ficha_id = ? AND es_principal = TRUE AND cie10_codigo <> ?"
@@ -75,8 +101,7 @@ public class FichaDiagnosticoDAOImpl implements FichaDiagnosticoDAO {
                 + " INSERT INTO historial_diagnostico_principal"
                 + " (ficha_id, cie10_anterior, cie10_nuevo, motivo, usuario_id)"
                 + " SELECT ficha_id, cie10_codigo, ?, ?, ? FROM anterior";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setObject(1, fichaId);
             ps.setObject(2, cie10Nuevo);
             ps.setObject(3, cie10Nuevo);

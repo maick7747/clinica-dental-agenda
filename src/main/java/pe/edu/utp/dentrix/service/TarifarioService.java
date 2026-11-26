@@ -1,5 +1,6 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.TarifarioDAO;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Tarifario;
@@ -16,9 +17,15 @@ import java.util.Optional;
 public class TarifarioService {
 
     private final TarifarioDAO tarifarioDAO;
+    private final UnidadDeTrabajo unidadDeTrabajo;
 
     public TarifarioService(TarifarioDAO tarifarioDAO) {
+        this(tarifarioDAO, new UnidadDeTrabajo());
+    }
+
+    public TarifarioService(TarifarioDAO tarifarioDAO, UnidadDeTrabajo unidadDeTrabajo) {
         this.tarifarioDAO = tarifarioDAO;
+        this.unidadDeTrabajo = unidadDeTrabajo;
     }
 
     public Map<Integer, BigDecimal> preciosVigentes() throws DentrixException {
@@ -64,22 +71,24 @@ public class TarifarioService {
         if (usuarioId == null) {
             throw new DentrixException("El usuario que abre la version es obligatorio.");
         }
-        Tarifario borrador = new Tarifario(tarifarioDAO.ultimaVersion() + 1, "PEN", vigenciaDesde,
-                motivo, usuarioId);
-        borrador.setEstado("BORRADOR");
-        Long id = tarifarioDAO.insertar(borrador);
-        borrador.setId(id);
-        Optional<Tarifario> publicado = tarifarioDAO.buscarPublicado();
-        if (publicado.isPresent()) {
-            for (TarifarioItem original : tarifarioDAO.listarItems(publicado.get().getId())) {
-                TarifarioItem copia = new TarifarioItem();
-                copia.setTarifarioId(id);
-                copia.setTratamientoId(original.getTratamientoId());
-                copia.setPrecio(original.getPrecio());
-                tarifarioDAO.insertarItem(copia);
+        return unidadDeTrabajo.ejecutar(cn -> {
+            Tarifario borrador = new Tarifario(tarifarioDAO.ultimaVersion(cn) + 1, "PEN", vigenciaDesde,
+                    motivo, usuarioId);
+            borrador.setEstado("BORRADOR");
+            Long id = tarifarioDAO.insertar(cn, borrador);
+            borrador.setId(id);
+            Optional<Tarifario> publicado = tarifarioDAO.buscarPublicado(cn);
+            if (publicado.isPresent()) {
+                for (TarifarioItem original : tarifarioDAO.listarItems(cn, publicado.get().getId())) {
+                    TarifarioItem copia = new TarifarioItem();
+                    copia.setTarifarioId(id);
+                    copia.setTratamientoId(original.getTratamientoId());
+                    copia.setPrecio(original.getPrecio());
+                    tarifarioDAO.insertarItem(cn, copia);
+                }
             }
-        }
-        return borrador;
+            return borrador;
+        });
     }
 
     public void fijarPrecio(Long tarifarioId, Integer tratamientoId, BigDecimal precio)
@@ -96,19 +105,16 @@ public class TarifarioService {
         if (precio.signum() < 0) {
             throw new DentrixException("El precio no puede ser negativo.");
         }
-        Tarifario tarifario = tarifarioDAO.buscarPorId(tarifarioId)
-                .orElseThrow(() -> new DentrixException("No existe el tarifario " + tarifarioId + "."));
-        if (!tarifario.esBorrador()) {
-            throw new DentrixException("Solo se pueden fijar precios en un tarifario BORRADOR; el tarifario "
-                    + tarifarioId + " se encuentra en estado " + tarifario.getEstado() + ".");
-        }
-        if (!tarifarioDAO.actualizarPrecio(tarifarioId, tratamientoId, precio)) {
-            TarifarioItem item = new TarifarioItem();
-            item.setTarifarioId(tarifarioId);
-            item.setTratamientoId(tratamientoId);
-            item.setPrecio(precio);
-            tarifarioDAO.insertarItem(item);
-        }
+        unidadDeTrabajo.ejecutar(cn -> {
+            Tarifario tarifario = tarifarioDAO.buscarPorIdParaActualizar(cn, tarifarioId)
+                    .orElseThrow(() -> new DentrixException("No existe el tarifario " + tarifarioId + "."));
+            if (!tarifario.esBorrador()) {
+                throw new DentrixException("Solo se pueden fijar precios en un tarifario BORRADOR; el tarifario "
+                        + tarifarioId + " se encuentra en estado " + tarifario.getEstado() + ".");
+            }
+            tarifarioDAO.fijarPrecio(cn, tarifarioId, tratamientoId, precio);
+            return null;
+        });
     }
 
     public void publicar(Long tarifarioId, Integer usuarioId) throws DentrixException {

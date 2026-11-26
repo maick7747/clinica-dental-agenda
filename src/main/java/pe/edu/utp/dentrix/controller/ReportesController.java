@@ -18,6 +18,8 @@ import pe.edu.utp.dentrix.dto.SaldoPaciente;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Pago;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.util.Csv;
+import pe.edu.utp.dentrix.util.ReportesExcel;
 
 import java.io.File;
 import java.math.BigDecimal;
@@ -290,32 +292,32 @@ public class ReportesController {
             sb.append("Dentrix - Reporte del periodo ").append(desde).append(" a ").append(hasta).append('\n');
             sb.append('\n');
             sb.append("INDICADORES DEL PERIODO\n");
-            sb.append("Recaudado,S/ ").append(kpi.recaudado().toPlainString()).append('\n');
-            sb.append("Efectivo,S/ ").append(kpi.efectivo().toPlainString()).append('\n');
-            sb.append("Yape,S/ ").append(kpi.yape().toPlainString()).append('\n');
-            sb.append("Plin,S/ ").append(kpi.plin().toPlainString()).append('\n');
-            sb.append("Tarjeta,S/ ").append(kpi.tarjeta().toPlainString()).append('\n');
-            sb.append("Citas,").append(kpi.citas()).append('\n');
-            sb.append("Atendidas,").append(kpi.atendidas()).append('\n');
-            sb.append("Faltas,").append(kpi.faltas()).append('\n');
-            sb.append("No-Show %,").append(kpi.noShowPct().toPlainString()).append('\n');
+            sb.append(Csv.fila(List.of("Recaudado", "S/ " + kpi.recaudado().toPlainString()))).append('\n');
+            sb.append(Csv.fila(List.of("Efectivo", "S/ " + kpi.efectivo().toPlainString()))).append('\n');
+            sb.append(Csv.fila(List.of("Yape", "S/ " + kpi.yape().toPlainString()))).append('\n');
+            sb.append(Csv.fila(List.of("Plin", "S/ " + kpi.plin().toPlainString()))).append('\n');
+            sb.append(Csv.fila(List.of("Tarjeta", "S/ " + kpi.tarjeta().toPlainString()))).append('\n');
+            sb.append(Csv.fila(List.of("Citas", String.valueOf(kpi.citas())))).append('\n');
+            sb.append(Csv.fila(List.of("Atendidas", String.valueOf(kpi.atendidas())))).append('\n');
+            sb.append(Csv.fila(List.of("Faltas", String.valueOf(kpi.faltas())))).append('\n');
+            sb.append(Csv.fila(List.of("No-Show %", kpi.noShowPct().toPlainString()))).append('\n');
             sb.append('\n');
             sb.append("PRODUCTIVIDAD POR ODONTÓLOGO\n");
-            sb.append("Odontólogo;Atendidas;Faltas;Recaudado\n");
+            sb.append(Csv.fila(List.of("Odontologo", "Atendidas", "Faltas", "Recaudado"))).append('\n');
             for (ProductividadOdontologo p : productividad) {
-                sb.append(escaparCsv(p.nombre())).append(';')
-                        .append(p.atendidas()).append(';')
-                        .append(p.faltas()).append(';')
-                        .append(p.recaudado().toPlainString()).append('\n');
+                sb.append(Csv.fila(List.of(p.nombre(),
+                        String.valueOf(p.atendidas()),
+                        String.valueOf(p.faltas()),
+                        p.recaudado().toPlainString()))).append('\n');
             }
             sb.append('\n');
             sb.append("SALDOS POR PACIENTE\n");
-            sb.append("HC;Paciente;Saldo;Documentos\n");
+            sb.append(Csv.fila(List.of("HC", "Paciente", "Saldo", "Documentos"))).append('\n');
             for (SaldoPaciente s : saldos) {
-                sb.append(escaparCsv(s.codigoHc())).append(';')
-                        .append(escaparCsv(s.nombre())).append(';')
-                        .append(s.saldo().toPlainString()).append(';')
-                        .append(s.documentos()).append('\n');
+                sb.append(Csv.fila(List.of(s.codigoHc(),
+                        s.nombre(),
+                        s.saldo().toPlainString(),
+                        String.valueOf(s.documentos())))).append('\n');
             }
             Files.writeString(archivo.toPath(), sb.toString(), StandardCharsets.UTF_8);
             return null;
@@ -329,21 +331,44 @@ public class ReportesController {
         }, error -> mostrarError("No se pudo exportar: " + TareasFX.mensaje(error)));
     }
 
+    @FXML
+    private void onExportarExcelClick() {
+        LocalDate desde = campoDesde.getValue();
+        LocalDate hasta = campoHasta.getValue();
+        if (desde == null || hasta == null) {
+            mostrarError("Selecciona el periodo (desde y hasta) antes de exportar.");
+            return;
+        }
+        FileChooser selector = new FileChooser();
+        selector.setTitle("Exportar reportes a Excel");
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
+        selector.setInitialFileName("dentrix_reporte_" + desde + "_" + hasta + ".xlsx");
+        File archivo = selector.showSaveDialog(tablaSaldos.getScene().getWindow());
+        if (archivo == null) {
+            return;
+        }
+        TareasFX.ejecutar(() -> {
+            KpiMes kpi = AppContext.get().reportes().kpisDelMes(desde, hasta);
+            List<ProductividadOdontologo> prod = AppContext.get().reportes().productividadOdontologos(desde, hasta);
+            List<SaldoPaciente> saldos = AppContext.get().reportes().saldosPacientes();
+            List<RankingTratamiento> ranking = AppContext.get().reportes().rankingTratamientos();
+            byte[] libro = ReportesExcel.generar(desde, hasta, kpi, prod, saldos, ranking);
+            Files.write(archivo.toPath(), libro);
+            return libro.length;
+        }, ok -> {
+            Alert alerta = new Alert(Alert.AlertType.INFORMATION);
+            alerta.setTitle("Exportar");
+            alerta.setHeaderText(null);
+            alerta.setContentText("Reporte Excel exportado a:\n" + archivo.getAbsolutePath());
+            alerta.showAndWait();
+        }, error -> mostrarError("No se pudo exportar: " + TareasFX.mensaje(error)));
+    }
+
     private static String soles(BigDecimal valor) {
         if (valor == null) {
             return "S/ 0.00";
         }
         return "S/ " + String.format(Locale.US, "%,.2f", valor);
-    }
-
-    private String escaparCsv(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        if (texto.contains(";") || texto.contains("\"") || texto.contains("\n")) {
-            return "\"" + texto.replace("\"", "\"\"") + "\"";
-        }
-        return texto;
     }
 
     private void cargarTodo() {
@@ -421,7 +446,7 @@ public class ReportesController {
 
     @FXML
     private void onVolverClick() {
-        pe.edu.utp.dentrix.ui.Navegador.ir(pe.edu.utp.dentrix.ui.Navegador.INICIO);
+        pe.edu.utp.dentrix.ui.Navegador.volver();
     }
 
     private void mostrarError(String mensaje) {

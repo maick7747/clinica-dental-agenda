@@ -1,0 +1,65 @@
+@startuml
+actor "Recepcion" as rec
+participant "CajaController" as ctl
+participant "CajaService" as svc
+participant "ComprobanteDAO" as cdao
+participant "PresupuestoDAO" as pdao
+participant "PagoDAO" as gdao
+participant "PostgreSQL 18" as db <<DBMS>>
+
+rec -> ctl : seleccionar paciente
+ctl -> svc : itemsCobrables(idPresupuesto)
+activate svc
+svc -> pdao : listarItems + estaFacturado
+activate pdao
+pdao -> db : SELECT presupuesto_item
+db --> pdao : items vigentes
+deactivate pdao
+svc --> ctl : items con monto_neto
+deactivate svc
+
+rec -> ctl : emitir boleta
+ctl -> svc : crearBorrador(paciente, usuario)
+activate svc
+svc -> cdao : insertar documento BORRADOR
+activate cdao
+cdao -> db : INSERT pago (sin numero)
+deactivate cdao
+svc --> ctl : id del borrador
+deactivate svc
+
+loop por cada item elegido
+  ctl -> svc : agregarItem(item, cantidad)
+  activate svc
+  svc -> cdao : insertar comprobante_item
+  cdao -> db : INSERT (monto_neto congelado)
+  deactivate svc
+end
+
+ctl -> svc : confirmar()
+activate svc
+svc -> cdao : numerar y emitir
+cdao -> db : UPDATE estado = EMITIDO\nB001-nnnnnn
+db --> cdao : triggers de coherencia
+svc --> ctl : comprobante emitido
+deactivate svc
+
+ctl -> svc : registrarAbono(monto, modalidad)
+activate svc
+svc -> gdao : insertarConImputaciones(...)
+activate gdao
+gdao -> db : INSERT pago + imputacion (FIFO)
+db --> gdao : imputacion_valida()
+gdao --> svc : pago registrado
+deactivate gdao
+svc --> ctl : saldo actualizado
+deactivate svc
+
+ctl --> rec : comprobante y saldo
+
+note over db
+  R7 (aceptacion + consentimiento),
+  R21/R22 (inmutabilidad) y el tope
+  de imputacion se validan en la base.
+end note
+@enduml

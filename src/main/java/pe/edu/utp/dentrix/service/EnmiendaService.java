@@ -1,5 +1,6 @@
 package pe.edu.utp.dentrix.service;
 
+import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.EnmiendaDAO;
 import pe.edu.utp.dentrix.dao.PresupuestoDAO;
 import pe.edu.utp.dentrix.dao.TratamientoDAO;
@@ -9,6 +10,8 @@ import pe.edu.utp.dentrix.model.EnmiendaItem;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
 import pe.edu.utp.dentrix.model.Tratamiento;
+import pe.edu.utp.dentrix.seguridad.Accion;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 import pe.edu.utp.dentrix.util.FirmaSimulada;
 import pe.edu.utp.dentrix.util.PiezaFdi;
 
@@ -33,16 +36,29 @@ public class EnmiendaService {
     private final PresupuestoDAO presupuestoDAO;
     private final TarifarioService tarifario;
     private final TratamientoDAO tratamientoDAO;
+    private final UnidadDeTrabajo unidadDeTrabajo;
+    private final Autorizador autorizador;
 
     public EnmiendaService(EnmiendaDAO enmiendaDAO, PresupuestoDAO presupuestoDAO,
-                           TarifarioService tarifario, TratamientoDAO tratamientoDAO) {
+                           TarifarioService tarifario, TratamientoDAO tratamientoDAO,
+                           Autorizador autorizador) {
+        this(enmiendaDAO, presupuestoDAO, tarifario, tratamientoDAO,
+                new UnidadDeTrabajo(), autorizador);
+    }
+
+    public EnmiendaService(EnmiendaDAO enmiendaDAO, PresupuestoDAO presupuestoDAO,
+                           TarifarioService tarifario, TratamientoDAO tratamientoDAO,
+                           UnidadDeTrabajo unidadDeTrabajo, Autorizador autorizador) {
         this.enmiendaDAO = enmiendaDAO;
         this.presupuestoDAO = presupuestoDAO;
         this.tarifario = tarifario;
         this.tratamientoDAO = tratamientoDAO;
+        this.unidadDeTrabajo = unidadDeTrabajo;
+        this.autorizador = autorizador;
     }
 
     public Enmienda abrir(Long presupuestoId, String motivo, Integer usuarioId) throws DentrixException {
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
         if (presupuestoId == null) {
             throw new DentrixException("El presupuesto a enmendar es obligatorio");
         }
@@ -78,10 +94,9 @@ public class EnmiendaService {
     }
 
     public PresupuestoItem agregarItem(Long enmiendaId, PresupuestoItem item) throws DentrixException {
-        Enmienda enmienda = buscar(enmiendaId);
-        if (!enmienda.esBorrador()) {
-            throw new DentrixException("Solo se agregan items a una enmienda BORRADOR; la enmienda "
-                    + enmiendaId + " esta en " + enmienda.getEstado());
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
+        if (enmiendaId == null) {
+            throw new DentrixException("El identificador de la enmienda es obligatorio");
         }
         if (item == null) {
             throw new DentrixException("El item de la enmienda es obligatorio");
@@ -89,72 +104,79 @@ public class EnmiendaService {
         if (item.getTratamientoId() == null) {
             throw new DentrixException("El item de la enmienda requiere un tratamiento");
         }
-        Tratamiento tratamiento = tratamientoDAO.buscarPorId(item.getTratamientoId())
-                .orElseThrow(() -> new DentrixException(
-                        "Tratamiento no encontrado: " + item.getTratamientoId()));
-        if (!"ACTIVO".equals(tratamiento.getEstado())) {
-            throw new DentrixException("El tratamiento " + tratamiento.getCodigo()
-                    + " no esta ACTIVO; no se puede presupuestar");
-        }
-        if (!PiezaFdi.esValida(item.getPiezaFdi())) {
-            throw new DentrixException("La pieza FDI " + item.getPiezaFdi()
-                    + " no es valida: debe estar entre 11 y 48 (diente 1-8) o entre 51 y 85 (diente 1-5)");
-        }
-        int cantidad = item.getCantidad() == null ? 1 : item.getCantidad();
-        if (cantidad < 1) {
-            throw new DentrixException("La cantidad del item debe ser al menos 1");
-        }
-        int prioridad = item.getPrioridad() == null ? 3 : item.getPrioridad();
-        if (prioridad < 1 || prioridad > 6) {
-            throw new DentrixException("La prioridad del item debe estar entre 1 y 6");
-        }
-        int secuencia = item.getSecuencia() == null ? 1 : item.getSecuencia();
-        if (secuencia < 1) {
-            throw new DentrixException("La secuencia del item debe ser al menos 1");
-        }
-        int sesiones = item.getSesionesPlanificadas() == null ? 1 : item.getSesionesPlanificadas();
-        if (sesiones < 1) {
-            throw new DentrixException("Las sesiones planificadas deben ser al menos 1");
-        }
-        String fase = item.getFase() == null || item.getFase().isBlank()
-                ? "BASICA" : item.getFase().trim().toUpperCase(Locale.ROOT);
-        if (!FASES.contains(fase)) {
-            throw new DentrixException("La fase del item no es valida: " + item.getFase());
-        }
-        BigDecimal precio = tarifario.precioVigente(item.getTratamientoId());
-        item.setPresupuestoId(enmienda.getPresupuestoId());
-        item.setEnmiendaId(enmiendaId);
-        item.setFase(fase);
-        item.setPrioridad(prioridad);
-        item.setSecuencia(secuencia);
-        item.setCantidad(cantidad);
-        item.setSesionesPlanificadas(sesiones);
-        item.setPrecioUnitario(precio);
-        item.setPrecioCongelado(false);
-        item.setEstado("PROPUESTO");
-        item.setMotivoRechazo(null);
         try {
-            presupuestoDAO.insertarItem(item);
+            return unidadDeTrabajo.ejecutar(cn -> {
+                Enmienda enmienda = enmiendaDAO.buscarPorId(cn, enmiendaId)
+                        .orElseThrow(() -> new DentrixException(
+                                "Enmienda no encontrada: " + enmiendaId));
+                if (!enmienda.esBorrador()) {
+                    throw new DentrixException("Solo se agregan items a una enmienda BORRADOR; la enmienda "
+                            + enmiendaId + " esta en " + enmienda.getEstado());
+                }
+                Tratamiento tratamiento = tratamientoDAO.buscarPorId(item.getTratamientoId())
+                        .orElseThrow(() -> new DentrixException(
+                                "Tratamiento no encontrado: " + item.getTratamientoId()));
+                if (!"ACTIVO".equals(tratamiento.getEstado())) {
+                    throw new DentrixException("El tratamiento " + tratamiento.getCodigo()
+                            + " no esta ACTIVO; no se puede presupuestar");
+                }
+                if (!PiezaFdi.esValida(item.getPiezaFdi())) {
+                    throw new DentrixException("La pieza FDI " + item.getPiezaFdi()
+                            + " no es valida: debe estar entre 11 y 48 (diente 1-8) o entre 51 y 85 "
+                            + "(diente 1-5)");
+                }
+                int cantidad = item.getCantidad() == null ? 1 : item.getCantidad();
+                if (cantidad < 1) {
+                    throw new DentrixException("La cantidad del item debe ser al menos 1");
+                }
+                int prioridad = item.getPrioridad() == null ? 3 : item.getPrioridad();
+                if (prioridad < 1 || prioridad > 6) {
+                    throw new DentrixException("La prioridad del item debe estar entre 1 y 6");
+                }
+                int secuencia = item.getSecuencia() == null ? 1 : item.getSecuencia();
+                if (secuencia < 1) {
+                    throw new DentrixException("La secuencia del item debe ser al menos 1");
+                }
+                int sesiones = item.getSesionesPlanificadas() == null
+                        ? 1 : item.getSesionesPlanificadas();
+                if (sesiones < 1) {
+                    throw new DentrixException("Las sesiones planificadas deben ser al menos 1");
+                }
+                String fase = item.getFase() == null || item.getFase().isBlank()
+                        ? "BASICA" : item.getFase().trim().toUpperCase(Locale.ROOT);
+                if (!FASES.contains(fase)) {
+                    throw new DentrixException("La fase del item no es valida: " + item.getFase());
+                }
+                BigDecimal precio = tarifario.precioVigente(item.getTratamientoId());
+                item.setPresupuestoId(enmienda.getPresupuestoId());
+                item.setEnmiendaId(enmiendaId);
+                item.setFase(fase);
+                item.setPrioridad(prioridad);
+                item.setSecuencia(secuencia);
+                item.setCantidad(cantidad);
+                item.setSesionesPlanificadas(sesiones);
+                item.setPrecioUnitario(precio);
+                item.setPrecioCongelado(false);
+                item.setEstado("PROPUESTO");
+                item.setMotivoRechazo(null);
+                presupuestoDAO.insertarItem(cn, item);
+                EnmiendaItem detalle = new EnmiendaItem();
+                detalle.setEnmiendaId(enmiendaId);
+                detalle.setPresupuestoItemId(item.getId());
+                detalle.setAccion("AGREGAR");
+                enmiendaDAO.insertarItem(cn, detalle);
+                return presupuestoDAO.buscarItem(cn, item.getId())
+                        .orElseThrow(() -> new DentrixException(
+                                "No se pudo releer el item agregado: " + item.getId()));
+            });
         } catch (DentrixException e) {
             throw traducir(e);
         }
-        EnmiendaItem detalle = new EnmiendaItem();
-        detalle.setEnmiendaId(enmiendaId);
-        detalle.setPresupuestoItemId(item.getId());
-        detalle.setAccion("AGREGAR");
-        try {
-            enmiendaDAO.insertarItem(detalle);
-        } catch (DentrixException e) {
-            descartarItem(item.getId());
-            throw traducir(e);
-        }
-        return presupuestoDAO.buscarItem(item.getId())
-                .orElseThrow(() -> new DentrixException(
-                        "No se pudo releer el item agregado: " + item.getId()));
     }
 
     public void marcarAnulacion(Long enmiendaId, Long presupuestoItemId, String motivo)
             throws DentrixException {
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
         Enmienda enmienda = buscar(enmiendaId);
         if (!enmienda.esBorrador()) {
             throw new DentrixException("Solo se anulan items en una enmienda BORRADOR; la enmienda "
@@ -200,39 +222,51 @@ public class EnmiendaService {
 
     public void firmar(Long enmiendaId, String firmanteNombre, String firmanteDocumento,
                        String rolFirmante, Integer usuarioId) throws DentrixException {
-        Enmienda enmienda = buscar(enmiendaId);
-        if (!enmienda.esBorrador()) {
-            throw new DentrixException("Solo se firma una enmienda BORRADOR; la enmienda "
-                    + enmiendaId + " esta en " + enmienda.getEstado());
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
+        if (enmiendaId == null) {
+            throw new DentrixException("El identificador de la enmienda es obligatorio");
         }
-        if (enmiendaDAO.listarItems(enmiendaId).isEmpty()) {
-            throw new DentrixException("La enmienda " + enmiendaId
-                    + " no tiene items: no hay nada que firmar");
-        }
-        if (firmanteNombre == null || firmanteNombre.isBlank()) {
-            throw new DentrixException("El nombre del firmante de la enmienda es obligatorio");
-        }
-        if (firmanteDocumento == null || firmanteDocumento.isBlank()) {
-            throw new DentrixException("El documento del firmante de la enmienda es obligatorio");
-        }
-        String rol = rolFirmante == null ? "" : rolFirmante.trim().toUpperCase(Locale.ROOT);
-        if (!ROLES_FIRMANTE.contains(rol)) {
-            throw new DentrixException("El rol del firmante debe ser PACIENTE, TUTOR o PAGADOR");
-        }
-        if (usuarioId == null) {
-            throw new DentrixException("El usuario que registra la firma es obligatorio");
-        }
-        String hash = FirmaSimulada.hash(firmanteNombre, firmanteDocumento, String.valueOf(enmiendaId));
         try {
-            enmiendaDAO.actualizarFirma(enmiendaId, firmanteNombre.trim(), firmanteDocumento.trim(),
-                    rol, hash);
-            enmiendaDAO.firmar(enmiendaId, usuarioId);
+            unidadDeTrabajo.ejecutar(cn -> {
+                Enmienda enmienda = enmiendaDAO.buscarPorId(cn, enmiendaId)
+                        .orElseThrow(() -> new DentrixException(
+                                "Enmienda no encontrada: " + enmiendaId));
+                if (!enmienda.esBorrador()) {
+                    throw new DentrixException("Solo se firma una enmienda BORRADOR; la enmienda "
+                            + enmiendaId + " esta en " + enmienda.getEstado());
+                }
+                if (enmiendaDAO.listarItems(cn, enmiendaId).isEmpty()) {
+                    throw new DentrixException("La enmienda " + enmiendaId
+                            + " no tiene items: no hay nada que firmar");
+                }
+                if (firmanteNombre == null || firmanteNombre.isBlank()) {
+                    throw new DentrixException("El nombre del firmante de la enmienda es obligatorio");
+                }
+                if (firmanteDocumento == null || firmanteDocumento.isBlank()) {
+                    throw new DentrixException(
+                            "El documento del firmante de la enmienda es obligatorio");
+                }
+                String rol = rolFirmante == null ? "" : rolFirmante.trim().toUpperCase(Locale.ROOT);
+                if (!ROLES_FIRMANTE.contains(rol)) {
+                    throw new DentrixException("El rol del firmante debe ser PACIENTE, TUTOR o PAGADOR");
+                }
+                if (usuarioId == null) {
+                    throw new DentrixException("El usuario que registra la firma es obligatorio");
+                }
+                String hash = FirmaSimulada.hash(firmanteNombre, firmanteDocumento,
+                        String.valueOf(enmiendaId));
+                enmiendaDAO.actualizarFirma(cn, enmiendaId, firmanteNombre.trim(),
+                        firmanteDocumento.trim(), rol, hash);
+                enmiendaDAO.firmar(cn, enmiendaId, usuarioId);
+                return null;
+            });
         } catch (DentrixException e) {
             throw traducir(e);
         }
     }
 
     public void descartar(Long enmiendaId) throws DentrixException {
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
         Enmienda enmienda = buscar(enmiendaId);
         if (!enmienda.esBorrador()) {
             throw new DentrixException("Solo se descarta una enmienda BORRADOR; la enmienda "
@@ -246,6 +280,7 @@ public class EnmiendaService {
     }
 
     public Enmienda buscar(Long id) throws DentrixException {
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
         if (id == null) {
             throw new DentrixException("El identificador de la enmienda es obligatorio");
         }
@@ -254,6 +289,7 @@ public class EnmiendaService {
     }
 
     public List<Enmienda> listarPorPresupuesto(Long presupuestoId) throws DentrixException {
+        autorizador.exigir(Accion.ENMIENDA_GESTIONAR);
         if (presupuestoId == null) {
             throw new DentrixException("El presupuesto es obligatorio para listar sus enmiendas");
         }
@@ -263,14 +299,6 @@ public class EnmiendaService {
     public List<EnmiendaItem> items(Long enmiendaId) throws DentrixException {
         buscar(enmiendaId);
         return enmiendaDAO.listarItems(enmiendaId);
-    }
-
-    private void descartarItem(Long itemId) {
-        try {
-            presupuestoDAO.eliminarItem(itemId);
-        } catch (DentrixException ignorada) {
-            return;
-        }
     }
 
     private DentrixException traducir(DentrixException e) {

@@ -7,6 +7,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -186,5 +188,33 @@ class AgendaFxmlTest {
         assertEquals(LocalDate.now(), enFx(fecha::getValue), "La agenda abre en la fecha de hoy");
         assertTrue(enFx(() -> pantalla.lookup("#etiquetaHoy").isVisible()),
                 "El indicador HOY debe estar visible cuando la fecha es hoy");
+
+        assertNotNull(pantalla.lookup("#errorFecha"),
+                "Falta la etiqueta de error de la fecha de la cita");
+        assertNotNull(pantalla.lookup("#errorInicio"),
+                "Falta la etiqueta de error de la hora de inicio");
+        assertNotNull(pantalla.lookup("#errorPaciente"),
+                "Falta la etiqueta de error del paciente");
+        assertNotNull(pantalla.lookup("#errorOdontologo"),
+                "Falta la etiqueta de error del odontologo");
+        assertNotNull(pantalla.lookup("#errorConsultorio"),
+                "Falta la etiqueta de error del consultorio");
+        assertNotNull(pantalla.lookup("#errorMotivo"),
+                "Falta la etiqueta de error del motivo del bloque");
+        Button btnGuardarCita = (Button) pantalla.lookup("#btnGuardarCita");
+        assertNotNull(btnGuardarCita, "Falta el boton Agendar cita identificable");
+        Label errorInicio = (Label) pantalla.lookup("#errorInicio");
+        assertFalse(enFx(errorInicio::isVisible),
+                "Los mensajes de validacion nacen ocultos hasta que se pide guardar");
+
+        enFx(() -> {
+            inicio.setText("9");
+            btnGuardarCita.fire();
+            return null;
+        });
+        assertTrue(enFx(() -> inicio.getStyleClass().contains("campo-error")),
+                "Con una hora mal escrita el campo de inicio debe marcarse en rojo");
+        assertTrue(enFx(errorInicio::isVisible),
+                "El error de la hora debe mostrarse bajo el campo de inicio");
     }
 }

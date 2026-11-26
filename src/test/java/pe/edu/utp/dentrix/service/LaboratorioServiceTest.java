@@ -17,6 +17,7 @@ import pe.edu.utp.dentrix.model.FichaClinica;
 import pe.edu.utp.dentrix.model.LoteInsumo;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -46,10 +47,12 @@ class LaboratorioServiceTest {
     private final FichaClinicaDAOImpl fichaDAO = new FichaClinicaDAOImpl();
     private final TarifarioService tarifario = new TarifarioService(new TarifarioDAOImpl());
     private final LaboratorioService servicio = new LaboratorioService(laboratorioDAO, ejecucionDAO,
-            presupuestoDAO);
-    private final EjecucionService ejecucion = new EjecucionService(ejecucionDAO, presupuestoDAO, fichaDAO);
+            presupuestoDAO, Autorizador.paraPruebas());
+    private final EjecucionService ejecucion = new EjecucionService(ejecucionDAO, presupuestoDAO, fichaDAO,
+            Autorizador.paraPruebas());
     private final PresupuestoService presupuestos = new PresupuestoService(presupuestoDAO, tarifario,
-            fichaDAO, new TratamientoDAOImpl(), new UsuarioDAOImpl(), new RolDAOImpl());
+            fichaDAO, new TratamientoDAOImpl(), new UsuarioDAOImpl(), new RolDAOImpl(),
+            Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();

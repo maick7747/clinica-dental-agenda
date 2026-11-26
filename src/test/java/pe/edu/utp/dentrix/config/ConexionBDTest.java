@@ -38,7 +38,7 @@ class ConexionBDTest {
         ClassPath cp = ClassPath.from(getClass().getClassLoader());
         List<String> entidades = cp.getTopLevelClasses("pe.edu.utp.dentrix.model").stream()
                 .map(ClassPath.ClassInfo::getSimpleName)
-                .filter(nombre -> !"PackageInfo".equals(nombre))
+                .filter(nombre -> !"PackageInfo".equals(nombre) && !"package-info".equals(nombre))
                 .sorted()
                 .toList();
         assertEquals(36, entidades.size(),

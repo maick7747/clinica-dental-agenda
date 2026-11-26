@@ -108,11 +108,19 @@ public class CitaDAOImpl implements CitaDAO {
 
     @Override
     public int insertar(Cita cita) throws DentrixException {
+        try (Connection cn = ConexionBD.abrir()) {
+            return insertar(cn, cita);
+        } catch (SQLException e) {
+            throw new DentrixException("No se pudo registrar la cita.", e);
+        }
+    }
+
+    @Override
+    public int insertar(Connection cn, Cita cita) throws DentrixException {
         String sql = "INSERT INTO cita (tipo, paciente_id, usuario_id, consultorio_id, fecha_cita, "
                 + "hora_inicio, hora_fin, tratamiento_id, estado, motivo, cita_origen_id) "
                 + "VALUES (?::tipo_bloque, ?, ?, ?, ?, ?, ?, ?, ?::estado_cita, ?, ?)";
-        try (Connection cn = ConexionBD.abrir();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setObject(1, cita.getTipo());
             ps.setObject(2, cita.getPacienteId());
             ps.setObject(3, cita.getUsuarioId());

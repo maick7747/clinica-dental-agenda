@@ -20,7 +20,9 @@ import pe.edu.utp.dentrix.model.Cita;
 import pe.edu.utp.dentrix.model.Paciente;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.model.Usuario;
+import pe.edu.utp.dentrix.ui.AbrirFicha;
 import pe.edu.utp.dentrix.ui.Badges;
+import pe.edu.utp.dentrix.ui.EstadoCita;
 import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
 
@@ -39,8 +41,6 @@ public class SalaEsperaController {
     private static final DateTimeFormatter FECHA_LARGA =
             DateTimeFormatter.ofPattern("EEEE dd 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-    private static final String FXML_AGENDA = "/pe/edu/utp/dentrix/fxml/agenda.fxml";
-    private static final String FXML_FICHA = "/pe/edu/utp/dentrix/fxml/ficha-clinica.fxml";
     private static final int TOLERANCIA_MINUTOS = 15;
 
     @FXML
@@ -346,46 +346,9 @@ public class SalaEsperaController {
     private void aplicarBadge(String estado) {
         etiquetaEstadoBadge.getStyleClass().removeAll("badge-estado-gris", "badge-estado-info",
                 "badge-estado-sala", "badge-estado-atendido", "badge-estado-falto");
-        String clase = "badge-estado-gris";
-        String texto = "—";
-        if (estado != null) {
-            switch (estado) {
-                case "EN_SALA" -> {
-                    clase = "badge-estado-sala";
-                    texto = "En sala";
-                }
-                case "EN_ATENCION" -> {
-                    clase = "badge-estado-info";
-                    texto = "En atención";
-                }
-                case "ATENDIDA" -> {
-                    clase = "badge-estado-atendido";
-                    texto = "Atendido";
-                }
-                case "FALTO" -> {
-                    clase = "badge-estado-falto";
-                    texto = "No asistió";
-                }
-                case "CONFIRMADA" -> {
-                    clase = "badge-estado-info";
-                    texto = "Confirmada";
-                }
-                case "CANCELADA" -> {
-                    clase = "badge-estado-falto";
-                    texto = "Cancelada";
-                }
-                case "REPROGRAMADA" -> {
-                    clase = "badge-estado-sala";
-                    texto = "Reprogramada";
-                }
-                default -> {
-                    clase = "badge-estado-gris";
-                    texto = "Pendiente";
-                }
-            }
-        }
-        etiquetaEstadoBadge.setText(texto);
-        etiquetaEstadoBadge.getStyleClass().add(clase);
+        EstadoCita.Datos datos = EstadoCita.de(estado);
+        etiquetaEstadoBadge.setText(datos.etiqueta());
+        etiquetaEstadoBadge.getStyleClass().add(datos.claseCss());
     }
 
     private Paciente buscarPaciente(Integer pacienteId) {
@@ -398,7 +361,6 @@ public class SalaEsperaController {
             return null;
         }
     }
-
 
     private String horario(Cita cita) {
         if (cita.getHoraInicio() == null) {
@@ -494,13 +456,14 @@ public class SalaEsperaController {
         if (paciente == null) {
             return;
         }
-        AppContext.get().sesion().setPacienteEnAtencion(paciente);
-        Navegador.ir(FXML_FICHA);
+        if (!AbrirFicha.abrir(paciente)) {
+            indicar("Recepcion no accede a la ficha clinica; solicita apoyo de un odontologo.", false);
+        }
     }
 
     @FXML
     private void onVerAgendaClick() {
-        Navegador.ir(FXML_AGENDA);
+        Navegador.ir(Navegador.AGENDA);
     }
 
     @FXML
@@ -514,7 +477,7 @@ public class SalaEsperaController {
 
     @FXML
     private void onVolverClick() {
-        Navegador.ir(Navegador.INICIO);
+        Navegador.volver();
     }
 
     private String sinTildes(String valor) {

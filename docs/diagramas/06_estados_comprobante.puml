@@ -1,0 +1,29 @@
+@startuml
+hide empty description
+
+state "Documento de cobro" as doc {
+  [*] --> BORRADOR : crearBorrador()
+  BORRADOR --> EMITIDO : confirmar()\nnumera B001-nnnnnn
+  BORRADOR --> [*] : descartar
+  EMITIDO --> ANULADO : anular(motivo)\nsolo sin pagos
+  ANULADO --> [*]
+}
+
+state "Estado de pago" as pago {
+  [*] --> PENDIENTE : emision
+  PENDIENTE --> PARCIAL : abono < total
+  PARCIAL --> PAGADO : abono = total
+  PENDIENTE --> PAGADO : abono = total
+}
+
+note right of doc
+  Un comprobante admite varios pagos
+  y un pago puede cubrir varios comprobantes.
+  Anular con pagos exige nota de credito
+  (fuera de alcance v3).
+end note
+note bottom of pago
+  El saldo del item se calcula con v_saldo_item;
+  la imputacion no supera el saldo (P5 §2.1).
+end note
+@enduml

@@ -68,17 +68,21 @@ UPDATE dentrix.presupuesto_item SET estado = 'ANULADO', motivo_anulacion = 'porq
  WHERE id = :item_cura;
 ROLLBACK TO SAVEPOINT sc;
 
-\echo '--- D) imputar por encima del saldo (debe fallar: saldo 30, imputa 40) ---'
+\echo '--- D) imputar por encima del saldo (debe fallar: imputa saldo + 10) ---'
 SAVEPOINT sd;
 INSERT INTO dentrix.imputacion (pago_id, presupuesto_item_id, monto, usuario_id)
 SELECT (SELECT min(id) FROM dentrix.pago), :item_cura, 40.00, 3;
 ROLLBACK TO SAVEPOINT sd;
 
 \echo '--- E) imputar exactamente el saldo (debe pasar y dejar 0) ---'
+SAVEPOINT se;
 INSERT INTO dentrix.imputacion (pago_id, presupuesto_item_id, monto, usuario_id)
-SELECT (SELECT max(id) FROM dentrix.pago), :item_cura, 30.00, 3;
+SELECT (SELECT max(id) FROM dentrix.pago), v.item_id, v.saldo, 3
+  FROM dentrix.v_saldo_item v
+ WHERE v.item_id = :item_cura AND v.saldo > 0;
 SELECT 'IMPUTACION OK' AS caso, item_id, subtotal, imputado, saldo
   FROM dentrix.v_saldo_item WHERE item_id = :item_cura;
+ROLLBACK TO SAVEPOINT se;
 
 \echo '--- F) enmienda sobre un presupuesto que no está ACEPTADO (debe fallar) ---'
 SAVEPOINT sf;

@@ -14,6 +14,7 @@ import pe.edu.utp.dentrix.model.EjecucionItem;
 import pe.edu.utp.dentrix.model.FichaClinica;
 import pe.edu.utp.dentrix.model.Presupuesto;
 import pe.edu.utp.dentrix.model.PresupuestoItem;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -40,9 +41,11 @@ class EjecucionServiceTest {
     private final PresupuestoDAOImpl presupuestoDAO = new PresupuestoDAOImpl();
     private final FichaClinicaDAOImpl fichaDAO = new FichaClinicaDAOImpl();
     private final TarifarioService tarifario = new TarifarioService(new TarifarioDAOImpl());
-    private final EjecucionService servicio = new EjecucionService(ejecucionDAO, presupuestoDAO, fichaDAO);
+    private final EjecucionService servicio = new EjecucionService(ejecucionDAO, presupuestoDAO, fichaDAO,
+            Autorizador.paraPruebas());
     private final PresupuestoService presupuestos = new PresupuestoService(presupuestoDAO, tarifario,
-            fichaDAO, new TratamientoDAOImpl(), new UsuarioDAOImpl(), new RolDAOImpl());
+            fichaDAO, new TratamientoDAOImpl(), new UsuarioDAOImpl(), new RolDAOImpl(),
+            Autorizador.paraPruebas());
 
     private boolean hayBaseDeDatos() {
         try (Connection cn = ConexionBD.abrir();
@@ -128,6 +131,41 @@ class EjecucionServiceTest {
                     presupuestos.descartar(actual.getId());
                 }
             }
+        }
+    }
+
+    @Test
+    void reabrirLaSesionDelMismoItemNoRepiteElNumeroDeSesion() throws Exception {
+        assumeTrue(hayBaseDeDatos(), "BD o config no disponibles: se omite esta prueba");
+        PresupuestoItem aceptado = itemAceptadoDelDemo();
+        assumeTrue(aceptado != null, "El presupuesto demo no tiene items ejecutables: se omite esta prueba");
+
+        EjecucionItem sesion = null;
+        try {
+            sesion = servicio.abrirSesion(aceptado.getId(), "Apertura", aceptado.getPiezaFdi(),
+                    "oclusal", USUARIO_ODONTOLOGO);
+            final EjecucionItem primera = sesion;
+            EjecucionItem repetida = servicio.abrirSesion(aceptado.getId(), "Apertura repetida",
+                    aceptado.getPiezaFdi(), null, USUARIO_ODONTOLOGO);
+
+            assertEquals(primera.getId(), repetida.getId(),
+                    "La segunda apertura debe reutilizar el BORRADOR existente");
+            assertEquals(primera.getNumeroSesion(), repetida.getNumeroSesion(),
+                    "El numero de sesion no debe duplicarse");
+
+            List<EjecucionItem> sesiones = servicio.sesiones(aceptado.getId());
+            long vigentes = sesiones.stream()
+                    .filter(s -> !"ANULADA".equals(s.getEstado()))
+                    .count();
+            long numeros = sesiones.stream()
+                    .filter(s -> !"ANULADA".equals(s.getEstado()))
+                    .map(EjecucionItem::getNumeroSesion)
+                    .distinct()
+                    .count();
+            assertEquals(vigentes, numeros,
+                    "No debe haber dos sesiones vigentes con el mismo numero_sesion");
+        } finally {
+            descartarSiEsBorrador(sesion);
         }
     }
 

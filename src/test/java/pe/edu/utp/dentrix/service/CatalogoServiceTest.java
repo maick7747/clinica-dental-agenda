@@ -10,6 +10,7 @@ import pe.edu.utp.dentrix.excepcion.DentrixException;
 import pe.edu.utp.dentrix.model.Configuracion;
 import pe.edu.utp.dentrix.model.DiagnosticoCie10;
 import pe.edu.utp.dentrix.model.Tratamiento;
+import pe.edu.utp.dentrix.seguridad.Autorizador;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -32,7 +33,7 @@ class CatalogoServiceTest {
 
     private CatalogoService crearServicio() {
         return new CatalogoService(new TratamientoDAOImpl(), new DiagnosticoCie10DAOImpl(),
-                new ConsultorioDAOImpl(), new ConfiguracionDAOImpl());
+                new ConsultorioDAOImpl(), new ConfiguracionDAOImpl(), Autorizador.paraPruebas());
     }
 
     @Test

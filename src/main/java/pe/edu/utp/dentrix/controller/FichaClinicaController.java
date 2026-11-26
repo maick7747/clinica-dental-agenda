@@ -32,6 +32,9 @@ import pe.edu.utp.dentrix.model.PlanTratamiento;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.ui.OdontogramaView;
 import pe.edu.utp.dentrix.ui.TareasFX;
+import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
+import pe.edu.utp.dentrix.ui.validacion.Formulario;
+import pe.edu.utp.dentrix.util.Validaciones;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -109,6 +112,9 @@ public class FichaClinicaController {
     private TextField campoObsDiag;
 
     @FXML
+    private Label errorCie10;
+
+    @FXML
     private TableView<FichaDiagnostico> tablaDiagnosticos;
 
     @FXML
@@ -154,6 +160,12 @@ public class FichaClinicaController {
     private TextField campoObsPieza;
 
     @FXML
+    private Label errorPiezaOdonto;
+
+    @FXML
+    private Label errorEstadoPieza;
+
+    @FXML
     private TableView<HallazgoDental> tablaOdontograma;
 
     @FXML
@@ -179,6 +191,12 @@ public class FichaClinicaController {
 
     @FXML
     private TextField campoCantidadPlan;
+
+    @FXML
+    private Label errorPlanTratamiento;
+
+    @FXML
+    private Label errorPlanCantidad;
 
     @FXML
     private TableView<PlanTratamiento> tablaPlan;
@@ -248,12 +266,29 @@ public class FichaClinicaController {
 
     private final Map<String, String> descripcionesCie10 = new HashMap<>();
     private final Map<Integer, String> nombresTratamientos = new HashMap<>();
+    private final Formulario formularioDiagnostico = new Formulario();
+    private final Formulario formularioOdontograma = new Formulario();
+    private final Formulario formularioPlan = new Formulario();
     private OdontogramaView odontograma;
     private FichaClinica fichaActual;
     private Integer odontologoSesion;
 
     @FXML
     private void initialize() {
+        formularioDiagnostico
+                .agregar(CampoValidado.combo(comboCie10, errorCie10)
+                        .regla(v -> v == null ? "Selecciona el diagnostico CIE-10" : null));
+        formularioOdontograma
+                .agregar(CampoValidado.combo(comboPiezaOdonto, errorPiezaOdonto)
+                        .regla(v -> v == null ? "Selecciona la pieza dental" : null))
+                .agregar(CampoValidado.combo(comboEstadoPieza, errorEstadoPieza)
+                        .regla(v -> v == null ? "Selecciona el estado de la pieza" : null));
+        formularioPlan
+                .agregar(CampoValidado.combo(comboTratamiento, errorPlanTratamiento)
+                        .regla(v -> v == null ? "Selecciona el tratamiento del tarifario" : null))
+                .agregar(CampoValidado.texto(campoCantidadPlan, errorPlanCantidad)
+                        .regla(v -> v == null || v.isBlank()
+                                ? null : Validaciones.entero(v, 1, 9999)));
         comboPaciente.setConverter(new StringConverter<Paciente>() {
             @Override
             public String toString(Paciente p) {
@@ -779,10 +814,10 @@ public class FichaClinicaController {
     @FXML
     private void onAgregarDiagnosticoClick() {
         try {
-            exigirFicha();
-            if (comboCie10.getValue() == null) {
-                throw new DentrixException("Selecciona el diagnóstico CIE-10");
+            if (!formularioDiagnostico.validar()) {
+                return;
             }
+            exigirFicha();
             Long fichaId = fichaActual.getId();
             String cie10 = comboCie10.getValue().getCodigo();
             Integer pieza = comboPiezaDiag.getValue();
@@ -874,12 +909,12 @@ public class FichaClinicaController {
     @FXML
     private void onGuardarPiezaClick() {
         try {
+            if (!formularioOdontograma.validar()) {
+                return;
+            }
             Paciente paciente = comboPaciente.getValue();
             if (paciente == null) {
                 throw new DentrixException("Selecciona el paciente del odontograma");
-            }
-            if (comboPiezaOdonto.getValue() == null) {
-                throw new DentrixException("Selecciona la pieza dental");
             }
             Integer pacienteId = paciente.getId();
             Integer pieza = comboPiezaOdonto.getValue();
@@ -917,10 +952,10 @@ public class FichaClinicaController {
     @FXML
     private void onAgregarLineaPlanClick() {
         try {
-            exigirFicha();
-            if (comboTratamiento.getValue() == null) {
-                throw new DentrixException("Selecciona el tratamiento del tarifario");
+            if (!formularioPlan.validar()) {
+                return;
             }
+            exigirFicha();
             int cantidad;
             try {
                 cantidad = Integer.parseInt(texto(campoCantidadPlan) == null ? "1" : texto(campoCantidadPlan));
@@ -1078,7 +1113,7 @@ public class FichaClinicaController {
 
     @FXML
     private void onVolverClick() {
-        pe.edu.utp.dentrix.ui.Navegador.ir(pe.edu.utp.dentrix.ui.Navegador.INICIO);
+        pe.edu.utp.dentrix.ui.Navegador.volver();
     }
 
     private void mostrarInfo(String mensaje) {
