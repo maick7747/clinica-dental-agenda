@@ -35,6 +35,7 @@ import pe.edu.utp.dentrix.model.Recordatorio;
 import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.model.Usuario;
 import pe.edu.utp.dentrix.ui.Badges;
+import pe.edu.utp.dentrix.ui.EstadoCita;
 import pe.edu.utp.dentrix.ui.TareasFX;
 import pe.edu.utp.dentrix.ui.validacion.CampoValidado;
 import pe.edu.utp.dentrix.ui.validacion.Formulario;
@@ -1110,46 +1111,9 @@ public class AgendaController {
     private void aplicarBadgeEstado(String estado) {
         etiquetaEstadoBadge.getStyleClass().removeAll("badge-estado-gris", "badge-estado-info",
                 "badge-estado-sala", "badge-estado-atendido", "badge-estado-falto");
-        String clase = "badge-estado-gris";
-        String texto = "—";
-        if (estado != null) {
-            switch (estado) {
-                case "EN_SALA" -> {
-                    clase = "badge-estado-sala";
-                    texto = "En sala";
-                }
-                case "EN_ATENCION" -> {
-                    clase = "badge-estado-info";
-                    texto = "En atencion";
-                }
-                case "ATENDIDA" -> {
-                    clase = "badge-estado-atendido";
-                    texto = "Atendida";
-                }
-                case "FALTO" -> {
-                    clase = "badge-estado-falto";
-                    texto = "Falto";
-                }
-                case "CONFIRMADA" -> {
-                    clase = "badge-estado-info";
-                    texto = "Confirmada";
-                }
-                case "CANCELADA" -> {
-                    clase = "badge-estado-falto";
-                    texto = "Cancelada";
-                }
-                case "BLOQUEADA" -> {
-                    clase = "badge-estado-gris";
-                    texto = "Bloqueada";
-                }
-                default -> {
-                    clase = "badge-estado-gris";
-                    texto = "Pendiente";
-                }
-            }
-        }
-        etiquetaEstadoBadge.setText(texto);
-        etiquetaEstadoBadge.getStyleClass().add(clase);
+        EstadoCita.Datos datos = EstadoCita.de(estado);
+        etiquetaEstadoBadge.setText(datos.etiqueta());
+        etiquetaEstadoBadge.getStyleClass().add(datos.claseCss());
     }
 
     private Paciente buscarPaciente(Integer pacienteId) {

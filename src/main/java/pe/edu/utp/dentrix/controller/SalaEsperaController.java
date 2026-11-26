@@ -22,6 +22,7 @@ import pe.edu.utp.dentrix.model.Tratamiento;
 import pe.edu.utp.dentrix.model.Usuario;
 import pe.edu.utp.dentrix.seguridad.Accion;
 import pe.edu.utp.dentrix.ui.Badges;
+import pe.edu.utp.dentrix.ui.EstadoCita;
 import pe.edu.utp.dentrix.ui.Navegador;
 import pe.edu.utp.dentrix.ui.TareasFX;
 
@@ -347,46 +348,9 @@ public class SalaEsperaController {
     private void aplicarBadge(String estado) {
         etiquetaEstadoBadge.getStyleClass().removeAll("badge-estado-gris", "badge-estado-info",
                 "badge-estado-sala", "badge-estado-atendido", "badge-estado-falto");
-        String clase = "badge-estado-gris";
-        String texto = "—";
-        if (estado != null) {
-            switch (estado) {
-                case "EN_SALA" -> {
-                    clase = "badge-estado-sala";
-                    texto = "En sala";
-                }
-                case "EN_ATENCION" -> {
-                    clase = "badge-estado-info";
-                    texto = "En atención";
-                }
-                case "ATENDIDA" -> {
-                    clase = "badge-estado-atendido";
-                    texto = "Atendido";
-                }
-                case "FALTO" -> {
-                    clase = "badge-estado-falto";
-                    texto = "No asistió";
-                }
-                case "CONFIRMADA" -> {
-                    clase = "badge-estado-info";
-                    texto = "Confirmada";
-                }
-                case "CANCELADA" -> {
-                    clase = "badge-estado-falto";
-                    texto = "Cancelada";
-                }
-                case "REPROGRAMADA" -> {
-                    clase = "badge-estado-sala";
-                    texto = "Reprogramada";
-                }
-                default -> {
-                    clase = "badge-estado-gris";
-                    texto = "Pendiente";
-                }
-            }
-        }
-        etiquetaEstadoBadge.setText(texto);
-        etiquetaEstadoBadge.getStyleClass().add(clase);
+        EstadoCita.Datos datos = EstadoCita.de(estado);
+        etiquetaEstadoBadge.setText(datos.etiqueta());
+        etiquetaEstadoBadge.getStyleClass().add(datos.claseCss());
     }
 
     private Paciente buscarPaciente(Integer pacienteId) {
