@@ -1,5 +1,8 @@
 package pe.edu.utp.dentrix.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import pe.edu.utp.dentrix.dao.RolDAO;
 import pe.edu.utp.dentrix.dao.UsuarioDAO;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
@@ -10,6 +13,8 @@ import pe.edu.utp.dentrix.util.PasswordUtil;
 import java.time.LocalDateTime;
 
 public class AutenticacionService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AutenticacionService.class);
 
     private static final String ESTADO_BLOQUEADO = "BLOQUEADO";
     private static final String ESTADO_ACTIVO = "ACTIVO";
@@ -25,8 +30,11 @@ public class AutenticacionService {
     }
 
     public Usuario iniciarSesion(String username, String clave) throws DentrixException {
-        Usuario usuario = usuarioDAO.buscarPorUsername(username)
-                .orElseThrow(() -> new DentrixException("Usuario o contraseña incorrectos"));
+        Usuario usuario = usuarioDAO.buscarPorUsername(username).orElse(null);
+        if (usuario == null) {
+            LOG.warn("Login fallido usuario={} motivo={}", username, "usuario inexistente");
+            throw new DentrixException("Usuario o contraseña incorrectos");
+        }
 
         if ("INACTIVO".equals(usuario.getEstado())) {
             throw new DentrixException("El usuario está inactivo. Pide al administrador que lo reactive.");
@@ -52,6 +60,7 @@ public class AutenticacionService {
                 usuario.setBloqueadoHasta(LocalDateTime.now().plusMinutes(MINUTOS_BLOQUEO));
             }
             usuarioDAO.actualizar(usuario);
+            LOG.warn("Login fallido usuario={} motivo={} intentos={}", username, "credenciales invalidas", intentos);
             throw new DentrixException("Usuario o contraseña incorrectos");
         }
 
@@ -59,6 +68,7 @@ public class AutenticacionService {
         usuario.setBloqueadoHasta(null);
         usuario.setUltimoAcceso(LocalDateTime.now());
         usuarioDAO.actualizar(usuario);
+        LOG.info("Login exitoso usuario={} rolId={}", usuario.getUsername(), usuario.getRolId());
         return usuario;
     }
 

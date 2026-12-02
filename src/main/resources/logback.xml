@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  logback.xml - configuracion de registro de Dentrix
+  Cambios respecto a la version anterior:
+    1. El paquete de la aplicacion pasa de DEBUG a INFO (DEBUG queda para diagnostico puntual).
+    2. La rotacion conserva 30 dias y un tope de 200 MB.
+    3. Se agrega un archivo solo para WARN y ERROR (dentrix-errores.log).
+  Para activar DEBUG de forma temporal: -Ddentrix.nivel=DEBUG
+-->
 <configuration>
 
     <property name="PATRON" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
     <property name="CARPETA" value="${dentrix.logs:-logs}"/>
+    <property name="NIVEL" value="${dentrix.nivel:-INFO}"/>
 
     <appender name="CONSOLA" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
@@ -15,9 +24,9 @@
         <file>${CARPETA}/dentrix.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <fileNamePattern>${CARPETA}/dentrix-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-            <maxFileSize>5MB</maxFileSize>
-            <maxHistory>7</maxHistory>
-            <totalSizeCap>50MB</totalSizeCap>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
         </rollingPolicy>
         <encoder>
             <pattern>${PATRON}</pattern>
@@ -25,13 +34,33 @@
         </encoder>
     </appender>
 
-    <logger name="pe.edu.utp.dentrix" level="DEBUG"/>
+    <appender name="ERRORES" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${CARPETA}/dentrix-errores.log</file>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${CARPETA}/dentrix-errores-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>100MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${PATRON}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Aplicacion: INFO en operacion normal; DEBUG solo si se pasa -Ddentrix.nivel=DEBUG -->
+    <logger name="pe.edu.utp.dentrix" level="${NIVEL}"/>
     <logger name="com.zaxxer.hikari" level="INFO"/>
     <logger name="org.apache.poi" level="WARN"/>
+    <logger name="org.postgresql" level="WARN"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLA"/>
         <appender-ref ref="ARCHIVO"/>
+        <appender-ref ref="ERRORES"/>
     </root>
 
 </configuration>

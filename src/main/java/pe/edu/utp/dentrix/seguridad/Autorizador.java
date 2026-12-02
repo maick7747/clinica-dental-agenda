@@ -1,5 +1,8 @@
 package pe.edu.utp.dentrix.seguridad;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import pe.edu.utp.dentrix.config.SesionActual;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
 
@@ -12,6 +15,8 @@ import pe.edu.utp.dentrix.excepcion.DentrixException;
  * desde {@code AppContext} ni desde la interfaz.
  */
 public final class Autorizador {
+
+    private static final Logger LOG = LoggerFactory.getLogger(Autorizador.class);
 
     private final SesionActual sesion;
     private final boolean permitirTodo;
@@ -64,6 +69,7 @@ public final class Autorizador {
      */
     public void exigir(Accion accion) throws DentrixException {
         if (!puede(accion)) {
+            LOG.warn("Acceso denegado accion={}", accion.name());
             throw new DentrixException("Acceso denegado: el rol actual no puede " + accion.descripcion() + ".");
         }
     }

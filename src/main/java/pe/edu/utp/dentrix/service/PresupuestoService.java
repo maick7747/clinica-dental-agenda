@@ -1,5 +1,8 @@
 package pe.edu.utp.dentrix.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.FichaClinicaDAO;
 import pe.edu.utp.dentrix.dao.PresupuestoDAO;
@@ -41,6 +44,8 @@ import java.util.Set;
  * presupuesto, ficha, tratamiento, usuario y rol, y del tarifario.
  */
 public class PresupuestoService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PresupuestoService.class);
 
     private static final Set<String> FASES = Set.of(
             "URGENTE", "BASICA", "RECONSTRUCTIVA", "QUIRURGICA", "REHABILITACION", "MANTENIMIENTO");
@@ -445,6 +450,7 @@ public class PresupuestoService {
             }
             return null;
         });
+        LOG.info("Presupuesto aceptado id={} items={}", presupuestoId, itemIds == null ? 0 : itemIds.size());
     }
 
     /**

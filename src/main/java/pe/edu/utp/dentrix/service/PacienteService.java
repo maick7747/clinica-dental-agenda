@@ -1,5 +1,8 @@
 package pe.edu.utp.dentrix.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.PacienteDAO;
 import pe.edu.utp.dentrix.excepcion.DentrixException;
@@ -26,6 +29,8 @@ import java.util.Optional;
  * acceso a datos y traduce los estados SQL de PostgreSQL a mensajes de negocio.
  */
 public class PacienteService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PacienteService.class);
 
     private final PacienteDAO pacienteDAO;
     private final UnidadDeTrabajo unidadDeTrabajo;
@@ -57,7 +62,7 @@ public class PacienteService {
     public Paciente registrar(Paciente paciente) throws DentrixException {
         autorizador.exigir(Accion.PACIENTE_GESTIONAR);
         validarDni(paciente);
-        return unidadDeTrabajo.ejecutar(cn -> {
+        Paciente creado = unidadDeTrabajo.ejecutar(cn -> {
             bloquear(cn, "paciente_hc");
             if (pacienteDAO.buscarPorDni(cn, paciente.getDni()).isPresent()) {
                 throw new DentrixException("El DNI " + paciente.getDni() + " ya está registrado (RF-04)");
@@ -80,6 +85,8 @@ public class PacienteService {
             }
             return paciente;
         });
+        LOG.info("Paciente registrado id={} codigo={}", creado.getId(), creado.getCodigoHc());
+        return creado;
     }
 
     /**

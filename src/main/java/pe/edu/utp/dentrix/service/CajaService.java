@@ -1,5 +1,8 @@
 package pe.edu.utp.dentrix.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import pe.edu.utp.dentrix.config.UnidadDeTrabajo;
 import pe.edu.utp.dentrix.dao.CierreCajaDAO;
 import pe.edu.utp.dentrix.dao.ComprobanteDAO;
@@ -45,6 +48,8 @@ import java.util.Set;
  * tarifario.
  */
 public class CajaService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(CajaService.class);
 
     private static final Set<String> MODALIDADES = Set.of("EFECTIVO", "YAPE", "PLIN", "TARJETA");
     private static final Set<String> ESTADOS_COBRABLES =
@@ -264,7 +269,9 @@ public class CajaService {
     public Pago confirmar(Long borradorId, String modalidad, String operacionRef) throws DentrixException {
         autorizador.exigir(Accion.CAJA_COBRAR);
         try {
-            return unidadDeTrabajo.ejecutar(cn -> confirmar(cn, borradorId, modalidad, operacionRef));
+            Pago confirmado = unidadDeTrabajo.ejecutar(cn -> confirmar(cn, borradorId, modalidad, operacionRef));
+            LOG.info("Pago confirmado id={} numero={} modalidad={}", confirmado.getId(), confirmado.getNumero(), confirmado.getModalidad());
+            return confirmado;
         } catch (DentrixException e) {
             throw traducir(e);
         }
@@ -328,6 +335,7 @@ public class CajaService {
         }
         try {
             comprobanteDAO.anular(pagoId, motivo.trim(), usuarioId);
+            LOG.warn("Pago anulado id={} motivo={}", pagoId, motivo.trim());
         } catch (DentrixException e) {
             throw traducir(e);
         }
