@@ -1,0 +1,76 @@
+Tablas base: 39
+Vistas: 14
+Disparadores: 72
+Modelos Java: 36
+
+Tablas (orden alfabetico):
+aceptacion
+auditoria
+cierre_caja
+cierre_plan
+cita
+cita_historial
+comprobante_item
+configuracion
+consentimiento
+consentimiento_datos
+consultorio
+consumo_lote
+control_laboratorio
+control_post
+diagnostico_cie10
+ejecucion_item
+enmienda
+enmienda_item
+evolucion
+ficha_clinica
+ficha_diagnostico
+hallazgo_dental
+historial_diagnostico_principal
+imputacion
+insumo
+lista_espera
+lote_insumo
+orden_laboratorio
+paciente
+pago
+plan_tratamiento
+presupuesto
+presupuesto_item
+recordatorio
+rol
+tarifario
+tarifario_item
+tratamiento
+usuario
+
+Primeros 20 disparadores:
+tr_abono_actualiza_saldo
+tr_aceptacion_no_delete
+tr_audita_ejecucion
+tr_audita_enmienda
+tr_audita_orden_lab
+tr_audita_pago
+tr_audita_presupuesto
+tr_audita_presupuesto_item
+tr_auditoria_no_delete
+tr_cierre_historial_fondo
+tr_cierre_plan_no_delete
+tr_cierre_plan_valido
+tr_cita_historial
+tr_cita_historial_no_delete
+tr_comprobante_item_control
+tr_comprobante_item_total
+tr_consent_datos_no_delete
+tr_consent_no_delete
+tr_consumo_no_delete
+tr_consumo_valido
+
+Hashtags BCrypt (prefijo y longitud):
+jvallejos | $2a$10$ | 60
+jperez | $2a$10$ | 60
+ccampos | $2a$10$ | 60
+
+Auditoria (filas | tablas auditadas):
+2642 | 5
+Tablas auditadas: ejecucion_item, enmienda, pago, presupuesto, presupuesto_item

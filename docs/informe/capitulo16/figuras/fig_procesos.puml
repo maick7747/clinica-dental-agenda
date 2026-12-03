@@ -1,0 +1,62 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 4
+skinparam ArrowColor #4C5B6B
+skinparam ArrowThickness 1
+skinparam rectangleBorderColor #8496B0
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam rectangleFontColor #1F3864
+skinparam packageBorderColor #8496B0
+skinparam packageBackgroundColor #F7F9FC
+skinparam packageFontColor #1F3864
+title Mapa de procesos del SGC — Dentrix (ISO 9001:2026, cláusula 4.4)
+
+package "Procesos estratégicos" as E {
+  rectangle "Dirección y planificación\n(F0–F5, riesgos, objetivos)" as E1
+  rectangle "Revisión por la dirección\n(9.3)" as E2
+}
+
+package "Procesos operativos (cadena de valor)" as O {
+  rectangle "P1 Pacientes\ny agenda" as P1
+  rectangle "P2 Atención\nclínica" as P2
+  rectangle "P3 Plan, presupuesto\ny consentimiento" as P3
+  rectangle "P4 Ejecución de\nsesiones y laboratorio" as P4
+  rectangle "P5 Cobro y\ncomprobante" as P5
+  rectangle "P6 Cierre\nde caja" as P6
+}
+
+package "Procesos de apoyo" as A {
+  rectangle "Requisitos y\ncambios (8.2, 8.3.6)" as A1
+  rectangle "Desarrollo y\nconfiguración (8.3, 8.5)" as A2
+  rectangle "Pruebas y\nliberación (8.3.4, 8.6)" as A3
+  rectangle "Infraestructura y\nproveedores (7.1, 8.4)" as A4
+  rectangle "Información\ndocumentada (7.5)" as A5
+}
+
+package "Mejora" as M {
+  rectangle "Auditoría interna\n(9.2)" as M1
+  rectangle "No conformidades\ny acciones (10.2)" as M2
+  rectangle "Mejora continua\n(10.3)" as M3
+}
+
+E1 --> P1
+P1 --> P2
+P2 --> P3
+P3 --> P4
+P4 --> P5
+P5 --> P6
+P6 --> M1
+E2 --> M1
+M1 --> M2
+M2 --> M3
+M3 ..> E1 : retroalimenta
+A1 ..> P3
+A2 ..> P4
+A3 ..> P5
+A4 ..> O
+A5 ..> O
+
+@enduml

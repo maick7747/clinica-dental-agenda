@@ -1,32 +1,69 @@
 @startuml
+' Diagrama de despliegue (UML 2.5) - Dentrix
+' El bloque de estilo comun lo inyecta docs/render_diagramas.py
+' Criterios del tema 21: nodo / dispositivo / entorno de ejecucion / artefacto,
+' relacion componente-artefacto («manifest»), rutas con protocolo y zonas de red.
+' Los 13 modulos M1-M13 se dibujan como componentes dentro del artefacto desplegado.
+' ATENCION: PlantUML maqueta los 13 modulos como una tira horizontal ilegible.
+' La figura del informe se genera desde 07_despliegue.drawio con docs/gen_despliegue_drawio.py.
+' NO re-renderizar este archivo con render_diagramas.py: sobreescribe el PNG bueno.
 skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam defaultFontSize 11
 
-node "Estacion de trabajo\nWindows 11" <<device>> as pc {
-  node "JVM 25" <<executionEnvironment>> as jvm {
-    artifact "dentrix-dental.jar" as app
-    component "JavaFX 25 + FXML" as fx
+node "Red local de la clínica\nzona interna · sin exposición a Internet" <<network>> as lan {
+
+  node "Puesto de trabajo · 1..3\nWindows 11 Pro" <<device>> as pc {
+    node "JVM 25 · OpenJFX 25" <<executionEnvironment>> as jvm {
+      artifact "dentrix-desktop.jar" <<artifact>> as jar
+      component "Dentrix · 13 módulos (M1–M13)" as comp {
+        package "Comunes a todo puesto" {
+          component "M1 · Inicio de sesión" as m1
+          component "M2 · Consola principal" as m2
+        }
+        package "Recepción y caja" {
+          component "M3 · Recepción y asistencia" as m3
+          component "M4 · Pacientes" as m4
+          component "M5 · Agenda y citas" as m5
+          component "M7 · Caja y facturación" as m7
+          component "M12 · Lista de espera y recordatorios" as m12
+        }
+        package "Odontología" {
+          component "M6 · Ficha clínica" as m6
+          component "M10 · Presupuesto y consentimiento" as m10
+          component "M11 · Ejecución de sesión" as m11
+          component "M13 · Laboratorio y lote" as m13
+        }
+        package "Administración" {
+          component "M8 · Reportes" as m8
+          component "M9 · Configuración y tarifario" as m9
+        }
+      }
+    }
+    artifact "config.properties\n(cadena de conexión y credenciales)" <<deploymentSpec>> as cfg
+    artifact "logs/dentrix.log\n(Logback, rotativo)" <<artifact>> as log
   }
-  artifact "config.properties\n(credenciales locales)" as cfg
-  artifact "logs/dentrix.log" as log
-  artifact "reporte_<periodo>.xlsx" as xlsx
+
+  node "Servidor de base de datos\nWindows Server · Linux" <<device>> as srv {
+    node "PostgreSQL 18" <<DBMS>> as pg {
+      artifact "base dentrix · esquema dentrix\n39 tablas · 14 vistas · 72 triggers" <<artifact>> as bd
+    }
+    artifact "backups/dentrix_*.dump\n(pg_dump, formato custom)" <<artifact>> as bak
+    artifact "postgresql.conf · pg_hba.conf\n(5432 solo desde la LAN)" <<deploymentSpec>> as pgcfg
+  }
+
+  jvm --> pg : «TCP/IP»\nJDBC :5432
 }
 
-node "Servidor de base de datos\nWindows Server / Linux" <<device>> as srv {
-  node "PostgreSQL 18" <<DBMS>> as pg {
-    artifact "base dentrix\nesquema dentrix" as bd
-  }
-  artifact "backups/*.dump" as bak
-}
+jar ..> comp : «manifest»
 
-app --> fx : inicia
-fx --> cfg : lee conexion
-jvm --> pg : JDBC/TCP 5432
-app --> log : Logback (rotativo)
-app --> xlsx : POI / FileChooser
-pg --> bak : pg_dump
-
-note right of pc
-  Requisitos: JDK 25, JavaFX 25,
-  acceso al puerto 5432.
-end note
+legend bottom
+  «network» zona de red · «device» equipo físico · «executionEnvironment» plataforma de ejecución · «DBMS» gestor de base de datos
+  «artifact» unidad desplegada · «deploymentSpec» archivo de configuración · «manifest» el artefacto materializa el componente
+  ----
+  El mismo JAR se instala en los 1..3 puestos: los 13 módulos viajan juntos y el rol (M9.1) decide cuáles abre cada
+  usuario (Recepción sin ficha clínica, Odontología sin caja). Todos los módulos comparten una sola base dentrix.
+  No hay sistemas externos integrados: SUNAT, pasarelas de pago y mensajería quedan fuera del alcance v3.
+end legend
 @enduml

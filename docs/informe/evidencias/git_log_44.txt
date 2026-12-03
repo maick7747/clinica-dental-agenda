@@ -1,0 +1,28 @@
+* 6598ff9 (HEAD -> feature/flujo-atencion) feat(seguridad,transacciones): roles en servicios y UnidadDeTrabajo
+* 485b1a2 test(sql): corrige caso E desactualizado de 02 (F0.1)
+* 94d3c7a docs(f0): congela linea base y punto de retorno
+* 57ddd0b (tag: respaldo-pre-flujo-2026-10-28, origin/rama/apf3, rama/apf3) docs(apf3): BPMN con compuertas de cita, tratamiento y otra sesion
+* ca74766 docs(apf3): reemplaza el BPMN de dos carriles por uno de tres
+* 2c719b9 docs(apf3): agrega los disenos dibujados a mano en el Anexo H
+* acb92b8 docs(readme): alinea base, librerias, pruebas y modo individual (F4)
+* 5307485 docs(apf3): informe grande de 15 secciones con UML y anexos
+* 970abfd docs(diagramas): UML 2.5 con estilo Visual Paradigm y render local
+* 9d9c5f1 docs(apf3): ejemplo del Excel y captura de M8 con los dos botones
+* 3109aae docs(javadoc): documenta ReportesExcel y Csv y regenera el sitio
+* 67b767f feat(ui): Exportar Excel en M8 y CSV con Csv.fila (VERDE)
+* 264a28c feat(util): Csv con Joiner y Splitter de Guava (VERDE)
+* 41a0871 feat(util): ReportesExcel genera el libro con POI (VERDE)
+* ed72154 test(ui): M8 debe ofrecer Exportar CSV y Excel (ROJO)
+* a99bfed test(util): Csv.fila y Csv.campos con Guava (ROJO)
+* 68b920a test(util): Excel de reportes con POI (ROJO)
+* a34682c docs(javadoc): plugin, package-info y documentacion de las clases principales (F1.3)
+* 7e4e692 feat(ui): la ficha clinica valida diagnostico, pieza y plan (V6)
+* 99123a0 test(ui): la ficha clinica debe validar diagnostico, odontograma y plan (ROJO)
+* cbd2019 feat(ui): agenda, presupuesto y configuracion validan en vivo (V5)
+* e9bbb48 test(ui): agenda, presupuesto y configuracion deben validar en vivo (ROJO)
+* e2085bf feat(ui): usuarios y caja validan en vivo (V4)
+* 4907905 test(ui): usuarios y caja deben validar en vivo (ROJO)
+* aa4480d chore(docs): ignora el material de estudio para que no vuelva al repo
+* 37202cc feat(ui): login y ficha de pacientes validan en vivo (V3)
+* 84b728b test(ui): login y ficha de pacientes deben validar en vivo (ROJO)
+* dc217ef chore(docs): saca material de estudio del repositorio del producto

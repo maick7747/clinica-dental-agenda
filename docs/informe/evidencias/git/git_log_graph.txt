@@ -1,0 +1,41 @@
+* 57ddd0b 2026-10-26 maick docs(apf3): BPMN con compuertas de cita, tratamiento y otra sesion
+* ca74766 2026-10-26 maick docs(apf3): reemplaza el BPMN de dos carriles por uno de tres
+* 2c719b9 2026-10-26 maick docs(apf3): agrega los disenos dibujados a mano en el Anexo H
+* acb92b8 2026-10-25 maick docs(readme): alinea base, librerias, pruebas y modo individual (F4)
+* 5307485 2026-10-25 maick docs(apf3): informe grande de 15 secciones con UML y anexos
+* 970abfd 2026-10-25 maick docs(diagramas): UML 2.5 con estilo Visual Paradigm y render local
+* 9d9c5f1 2026-10-25 maick docs(apf3): ejemplo del Excel y captura de M8 con los dos botones
+* 3109aae 2026-10-25 maick docs(javadoc): documenta ReportesExcel y Csv y regenera el sitio
+* 67b767f 2026-10-25 maick feat(ui): Exportar Excel en M8 y CSV con Csv.fila (VERDE)
+* 264a28c 2026-10-25 maick feat(util): Csv con Joiner y Splitter de Guava (VERDE)
+* 41a0871 2026-10-25 maick feat(util): ReportesExcel genera el libro con POI (VERDE)
+* ed72154 2026-10-25 maick test(ui): M8 debe ofrecer Exportar CSV y Excel (ROJO)
+* a99bfed 2026-10-25 maick test(util): Csv.fila y Csv.campos con Guava (ROJO)
+* 68b920a 2026-10-25 maick test(util): Excel de reportes con POI (ROJO)
+* a34682c 2026-10-25 maick docs(javadoc): plugin, package-info y documentacion de las clases principales (F1.3)
+* 7e4e692 2026-10-24 maick feat(ui): la ficha clinica valida diagnostico, pieza y plan (V6)
+* 99123a0 2026-10-24 maick test(ui): la ficha clinica debe validar diagnostico, odontograma y plan (ROJO)
+* cbd2019 2026-10-24 maick feat(ui): agenda, presupuesto y configuracion validan en vivo (V5)
+* e9bbb48 2026-10-24 maick test(ui): agenda, presupuesto y configuracion deben validar en vivo (ROJO)
+* e2085bf 2026-10-23 maick feat(ui): usuarios y caja validan en vivo (V4)
+* 4907905 2026-10-23 maick test(ui): usuarios y caja deben validar en vivo (ROJO)
+* aa4480d 2026-10-23 maick chore(docs): ignora el material de estudio para que no vuelva al repo
+* 37202cc 2026-10-23 maick feat(ui): login y ficha de pacientes validan en vivo (V3)
+* 84b728b 2026-10-23 maick test(ui): login y ficha de pacientes deben validar en vivo (ROJO)
+* dc217ef 2026-10-23 maick chore(docs): saca material de estudio del repositorio del producto
+* bfe4982 2026-10-23 maick feat(ui): infraestructura de validacion en vivo (CampoValidado + Formulario)
+* c0add7d 2026-10-23 maick test(ui): validacion en vivo de campos y formulario (ROJO)
+* f6b2d8e 2026-10-23 maick feat(util): reglas de validacion con Commons-lang3 (VERDE)
+* 1fbf5c8 2026-10-23 maick test(util): 18 casos de validacion de formularios (ROJO)
+* b90284e 2026-10-23 maick refactor(reportes): el controlador delega el encomillado en Csv (SRP)
+* 7798a7a 2026-10-23 maick feat(util): Csv.campo con Commons-lang3 (VERDE)
+* 4611404 2026-10-23 maick test(util): CsvTest con 5 casos de encomillado (ROJO)
+* 9877bf0 2026-10-23 maick F1: logging con Logback (consola + archivo rotativo) en arranque y pool
+* e4b4586 2026-10-22 maick Cierra brechas de interfaz: motivo de anulacion del paciente (R22), tolerancia y motivo del arqueo (P6), consultorio por usuario (M9.1) y atajo Nuevo paciente (M5)
+* ce47684 2026-10-22 maick Migracion v3 completa: presupuesto, enmienda, tarifario, P4, agenda, comprobante y auditoria; pantallas M2-M13 alineadas con los HTML corregidos
+* 0fdf978 2026-10-19 maick Optimiza rendimiento (HikariCP + consultas async), indices SQL y rediseno de login/shell segun prototipo UX-01
+* 188cd34 2026-10-14 maick Implementa capa completa JavaFX: login RBAC, 13 modulos, backup RF-15, odontograma FDI y reportes M8
+* eca6cb4 2026-10-06 maick Limpia base minima (VBox+AnchorPane), README NetBeans, .env.example y modo de trabajo
+* 24e6d59 2026-10-06 maick Mapea Run/F6 a javafx:run para NetBeans
+* cd1ed04 2026-10-06 maick Agrega README con guia de instalacion desde cero
+* 3fef1ac 2026-10-06 maick Base agenda dental JavaFX (VBox + AnchorPane) con SceneBuilder

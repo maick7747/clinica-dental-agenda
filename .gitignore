@@ -25,3 +25,8 @@ __pycache__/
 
 # Material de estudio (no es entregable del producto)
 docs/Explicacion_PasswordUtilTest.html
+
+# artefactos de empaquetado y respaldos
+dist/
+*.bak-*
+logs/archivo/

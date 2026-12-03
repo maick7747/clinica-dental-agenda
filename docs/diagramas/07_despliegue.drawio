@@ -1,0 +1,106 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="despliegue-dentrix" name="Despliegue · Dentrix">
+    <mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lan" value="«network»&lt;br&gt;&lt;b&gt;Red local de la clínica&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px'&gt;zona interna · sin exposición a Internet&lt;/span&gt;" style="swimlane;html=1;startSize=40;rounded=0;collapsible=0;fillColor=#e6edf4;swimlaneFillColor=#f4f7fa;strokeColor=#8ea3b8;fontColor=#33475b;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="1330" height="735" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" value="«device»&lt;br&gt;&lt;b&gt;Puesto de trabajo · Windows 11&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=9;fillColor=#ffffff;strokeColor=#2f4358;fontColor=#1f2d3a;fontSize=11;verticalAlign=top;spacingTop=4;" vertex="1" parent="lan">
+          <mxGeometry x="30" y="55" width="700" height="656" as="geometry" />
+        </mxCell>
+        <mxCell id="jvm" value="«executionEnvironment» &amp;nbsp;&lt;b&gt;JVM 25 · OpenJFX 25&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=8;fillColor=#f8fafc;strokeColor=#5b7c99;fontColor=#1f2d3a;fontSize=11;verticalAlign=top;spacingTop=2;" vertex="1" parent="pc">
+          <mxGeometry x="25" y="52" width="650" height="522" as="geometry" />
+        </mxCell>
+        <mxCell id="jar" value="«artifact»&lt;br&gt;&lt;b&gt;Dentrix.exe · 34 librerías&lt;/b&gt;" style="shape=note;html=1;whiteSpace=wrap;size=12;align=center;verticalAlign=middle;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="jvm">
+          <mxGeometry x="20" y="42" width="250" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comp" value="«component» &amp;nbsp;&lt;b&gt;Dentrix · 13 módulos (M1–M13)&lt;/b&gt;" style="shape=component;whiteSpace=wrap;html=1;align=center;verticalAlign=top;spacingTop=7;fillColor=#ffffff;strokeColor=#3f6b8f;fontColor=#1f2d3a;fontSize=11;" vertex="1" parent="jvm">
+          <mxGeometry x="20" y="116" width="610" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="gA" value="Comunes a todo puesto" style="swimlane;html=1;startSize=22;rounded=0;collapsible=0;fillColor=#f2f5f9;swimlaneFillColor=#fdfefe;strokeColor=#9db0c2;fontColor=#42586e;fontSize=10;" vertex="1" parent="comp">
+          <mxGeometry x="16" y="38" width="281" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="gB" value="Recepción y caja" style="swimlane;html=1;startSize=22;rounded=0;collapsible=0;fillColor=#f2f5f9;swimlaneFillColor=#fdfefe;strokeColor=#9db0c2;fontColor=#42586e;fontSize=10;" vertex="1" parent="comp">
+          <mxGeometry x="16" y="160" width="281" height="222" as="geometry" />
+        </mxCell>
+        <mxCell id="gC" value="Odontología" style="swimlane;html=1;startSize=22;rounded=0;collapsible=0;fillColor=#f2f5f9;swimlaneFillColor=#fdfefe;strokeColor=#9db0c2;fontColor=#42586e;fontSize=10;" vertex="1" parent="comp">
+          <mxGeometry x="313" y="38" width="281" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="gD" value="Administración" style="swimlane;html=1;startSize=22;rounded=0;collapsible=0;fillColor=#f2f5f9;swimlaneFillColor=#fdfefe;strokeColor=#9db0c2;fontColor=#42586e;fontSize=10;" vertex="1" parent="comp">
+          <mxGeometry x="313" y="236" width="281" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="M1 · Inicio de sesión" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gA">
+          <mxGeometry x="8" y="28" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="M2 · Consola principal" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gA">
+          <mxGeometry x="8" y="66" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="M3 · Recepción y asistencia" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gB">
+          <mxGeometry x="8" y="28" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="M4 · Pacientes" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gB">
+          <mxGeometry x="8" y="66" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="M5 · Agenda y citas" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gB">
+          <mxGeometry x="8" y="104" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="M7 · Caja y facturación" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gB">
+          <mxGeometry x="8" y="142" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m12" value="M12 · Lista de espera" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gB">
+          <mxGeometry x="8" y="180" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="M6 · Ficha clínica" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gC">
+          <mxGeometry x="8" y="28" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m10" value="M10 · Presupuesto y consentimiento" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gC">
+          <mxGeometry x="8" y="66" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m11" value="M11 · Ejecución de sesión" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gC">
+          <mxGeometry x="8" y="104" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m13" value="M13 · Laboratorio y lote" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gC">
+          <mxGeometry x="8" y="142" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m8" value="M8 · Reportes" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gD">
+          <mxGeometry x="8" y="28" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="m9" value="M9 · Configuración y tarifario" style="shape=component;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacingLeft=0;spacingRight=4;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="gD">
+          <mxGeometry x="8" y="66" width="265" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="cfg" value="«deploymentSpec»&lt;br&gt;&lt;b&gt;config.properties&lt;/b&gt;&lt;br&gt;(cadena de conexión y credenciales)" style="shape=note;html=1;whiteSpace=wrap;size=12;align=center;verticalAlign=middle;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="pc">
+          <mxGeometry x="25" y="590" width="320" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="log" value="«artifact»&lt;br&gt;&lt;b&gt;logs/dentrix.log&lt;/b&gt;&lt;br&gt;(Logback, rotativo)" style="shape=note;html=1;whiteSpace=wrap;size=12;align=center;verticalAlign=middle;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="pc">
+          <mxGeometry x="360" y="590" width="320" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="srv" value="«device»&lt;br&gt;&lt;b&gt;Equipo de base de datos · PostgreSQL 18.4&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=9;fillColor=#ffffff;strokeColor=#2f4358;fontColor=#1f2d3a;fontSize=11;verticalAlign=top;spacingTop=4;" vertex="1" parent="lan">
+          <mxGeometry x="880" y="255" width="430" height="275" as="geometry" />
+        </mxCell>
+        <mxCell id="pg" value="«DBMS» &amp;nbsp;&lt;b&gt;PostgreSQL 18&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=8;fillColor=#fffdf8;strokeColor=#a8763e;fontColor=#5c3d1a;fontSize=11;verticalAlign=top;spacingTop=2;" vertex="1" parent="srv">
+          <mxGeometry x="20" y="46" width="250" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="bd" value="«artifact»&lt;br&gt;&lt;b&gt;base dentrix · esquema dentrix&lt;/b&gt;&lt;br&gt;39 tablas · 14 vistas · 72 triggers" style="shape=note;html=1;whiteSpace=wrap;size=12;align=center;verticalAlign=middle;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="pg">
+          <mxGeometry x="15" y="45" width="220" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="bak" value="«artifact»&lt;br&gt;&lt;b&gt;backups/dentrix_*.dump&lt;/b&gt;&lt;br&gt;(pg_dump, formato custom)" style="shape=note;html=1;whiteSpace=wrap;size=12;align=center;verticalAlign=middle;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="srv">
+          <mxGeometry x="20" y="195" width="190" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="pgcfg" value="«deploymentSpec»&lt;br&gt;&lt;b&gt;postgresql.conf · pg_hba.conf&lt;/b&gt;&lt;br&gt;(5432 solo desde la LAN)" style="shape=note;html=1;whiteSpace=wrap;size=12;align=center;verticalAlign=middle;fontSize=10;fillColor=#ffffff;strokeColor=#5b7c99;fontColor=#1f2d3a;" vertex="1" parent="srv">
+          <mxGeometry x="220" y="195" width="190" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="leg" value="«network» zona de red · «device» equipo físico · «executionEnvironment» plataforma de ejecución · «DBMS» gestor de base de datos · «artifact» unidad desplegada · «deploymentSpec» archivo de configuración · «manifest» el artefacto materializa el componente&lt;br&gt;—&lt;br&gt;El artefacto entregado es una imagen ejecutable (Dentrix.exe con su propio runtime de Java 25 y 34 librerías): se copia al puesto y abre sin instalar Java. Los 13 módulos viajan juntos y el rol (M9.1) decide cuáles abre cada usuario (Recepción sin ficha clínica, Odontología sin caja). En la instalación validada, PostgreSQL 18.4 corre en el mismo equipo; la figura separa el gestor para mostrar la frontera de despliegue. No hay sistemas externos integrados: SUNAT, pasarelas de pago y mensajería quedan fuera del alcance v3." style="rounded=0;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;whiteSpace=wrap;fillColor=#fbfcfd;strokeColor=#8ea3b8;fontSize=10;fontColor=#33475b;" vertex="1" parent="1">
+          <mxGeometry x="20" y="775" width="1330" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e_tcp" value="«TCP/IP»&lt;br&gt;JDBC :5432" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#2f4358;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#1f2d3a;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="lan" source="jvm" target="pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_man" value="«manifest»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#5b7c99;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#1f2d3a;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="lan" source="jar" target="comp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

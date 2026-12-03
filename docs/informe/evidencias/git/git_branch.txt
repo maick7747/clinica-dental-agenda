@@ -1,0 +1,3 @@
+  dev       e4b4586 [origin/dev] Cierra brechas de interfaz: motivo de anulacion del paciente (R22), tolerancia y motivo del arqueo (P6), consultorio por usuario (M9.1) y atajo Nuevo paciente (M5)
+  main      e4b4586 [origin/main] Cierra brechas de interfaz: motivo de anulacion del paciente (R22), tolerancia y motivo del arqueo (P6), consultorio por usuario (M9.1) y atajo Nuevo paciente (M5)
+* rama/apf3 57ddd0b [origin/rama/apf3] docs(apf3): BPMN con compuertas de cita, tratamiento y otra sesion

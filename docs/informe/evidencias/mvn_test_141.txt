@@ -1,0 +1,124 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------< pe.edu.utp.dentrix:dentrix-dental >------------------
+[INFO] Building Dentrix - Sistema de Gestion Clinica 1.0.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.4.0:resources (default-resources) @ dentrix-dental ---
+[INFO] Copying 16 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ dentrix-dental ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.4.0:testResources (default-testResources) @ dentrix-dental ---
+[INFO] skip non existing resourceDirectory C:\Users\maick\Documents\opencode_trabajos\UTP\Curso Integrador I - Sistemas Software\Proyecto Odontología Grupo\Programa\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ dentrix-dental ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ dentrix-dental ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running pe.edu.utp.dentrix.config.AppContextTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.069 s -- in pe.edu.utp.dentrix.config.AppContextTest
+[INFO] Running pe.edu.utp.dentrix.config.ConexionBDTest
+2026-11-08 17:35:07.986 INFO  [main] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Starting...
+2026-11-08 17:35:08.266 INFO  [main] com.zaxxer.hikari.pool.HikariPool - dentrix-pool - Added connection org.postgresql.jdbc.PgConnection@2e11485
+2026-11-08 17:35:08.267 INFO  [main] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Start completed.
+2026-11-08 17:35:08.268 INFO  [main] p.edu.utp.dentrix.config.ConexionBD - Pool de conexiones iniciado: jdbc:postgresql://localhost:5432/dentrix?currentSchema=dentrix
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.360 s -- in pe.edu.utp.dentrix.config.ConexionBDTest
+[INFO] Running pe.edu.utp.dentrix.config.UnidadDeTrabajoTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.123 s -- in pe.edu.utp.dentrix.config.UnidadDeTrabajoTest
+[INFO] Running pe.edu.utp.dentrix.seguridad.AutorizadorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in pe.edu.utp.dentrix.seguridad.AutorizadorTest
+[INFO] Running pe.edu.utp.dentrix.service.AgendaExtraServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in pe.edu.utp.dentrix.service.AgendaExtraServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.AgendaServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in pe.edu.utp.dentrix.service.AgendaServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.AutenticacionServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.389 s -- in pe.edu.utp.dentrix.service.AutenticacionServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.CajaServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.609 s -- in pe.edu.utp.dentrix.service.CajaServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.CatalogoServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in pe.edu.utp.dentrix.service.CatalogoServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.ComprobanteServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in pe.edu.utp.dentrix.service.ComprobanteServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.EjecucionServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in pe.edu.utp.dentrix.service.EjecucionServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.EnmiendaServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.145 s -- in pe.edu.utp.dentrix.service.EnmiendaServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.FichaClinicaServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in pe.edu.utp.dentrix.service.FichaClinicaServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.LaboratorioServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in pe.edu.utp.dentrix.service.LaboratorioServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.PacienteServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in pe.edu.utp.dentrix.service.PacienteServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.PresupuestoServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.204 s -- in pe.edu.utp.dentrix.service.PresupuestoServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.ReporteServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in pe.edu.utp.dentrix.service.ReporteServiceTest
+[INFO] Running pe.edu.utp.dentrix.service.TarifarioServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in pe.edu.utp.dentrix.service.TarifarioServiceTest
+[INFO] Running pe.edu.utp.dentrix.ui.AgendaFxmlCargaTest
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in an unnamed module (file:/C:/Users/maick/.m2/repository/org/openjfx/javafx-graphics/25.0.1/javafx-graphics-25.0.1-win.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+nov 08, 2026 5:35:11 P. M. com.sun.javafx.application.PlatformImpl startup
+WARNING: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @5a8806ef'
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.131 s -- in pe.edu.utp.dentrix.ui.AgendaFxmlCargaTest
+[INFO] Running pe.edu.utp.dentrix.ui.AgendaFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.259 s -- in pe.edu.utp.dentrix.ui.AgendaFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.CajaFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.247 s -- in pe.edu.utp.dentrix.ui.CajaFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.CapturasAppTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.007 s -- in pe.edu.utp.dentrix.ui.CapturasAppTest
+[INFO] Running pe.edu.utp.dentrix.ui.CapturasValidacionTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.001 s -- in pe.edu.utp.dentrix.ui.CapturasValidacionTest
+[INFO] Running pe.edu.utp.dentrix.ui.ConfiguracionFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in pe.edu.utp.dentrix.ui.ConfiguracionFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.DashboardFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in pe.edu.utp.dentrix.ui.DashboardFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.EjecucionFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.306 s -- in pe.edu.utp.dentrix.ui.EjecucionFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.FichaClinicaFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.200 s -- in pe.edu.utp.dentrix.ui.FichaClinicaFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.LoginFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in pe.edu.utp.dentrix.ui.LoginFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.PacientesFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.141 s -- in pe.edu.utp.dentrix.ui.PacientesFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.PresupuestoFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.342 s -- in pe.edu.utp.dentrix.ui.PresupuestoFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.ReportesFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in pe.edu.utp.dentrix.ui.ReportesFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.SalaEsperaFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in pe.edu.utp.dentrix.ui.SalaEsperaFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.UsuariosFxmlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in pe.edu.utp.dentrix.ui.UsuariosFxmlTest
+[INFO] Running pe.edu.utp.dentrix.ui.validacion.CampoValidadoTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in pe.edu.utp.dentrix.ui.validacion.CampoValidadoTest
+[INFO] Running pe.edu.utp.dentrix.util.CsvTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in pe.edu.utp.dentrix.util.CsvTest
+[INFO] Running pe.edu.utp.dentrix.util.PasswordUtilTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.236 s -- in pe.edu.utp.dentrix.util.PasswordUtilTest
+[INFO] Running pe.edu.utp.dentrix.util.ReportesExcelTest
+2026-11-08T22:35:15.624225900Z main ERROR Log4j2 could not find a logging implementation. Please add log4j-core to the classpath. Using SimpleLogger to log to the console...
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.866 s -- in pe.edu.utp.dentrix.util.ReportesExcelTest
+[INFO] Running pe.edu.utp.dentrix.util.ValidacionesTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in pe.edu.utp.dentrix.util.ValidacionesTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 141, Failures: 0, Errors: 0, Skipped: 2
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  11.829 s
+[INFO] Finished at: 2026-11-08T17:35:16-05:00
+[INFO] ------------------------------------------------------------------------

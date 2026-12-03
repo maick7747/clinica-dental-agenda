@@ -1,0 +1,41 @@
+3fef1ac|2026-10-06 10:49:14 -0500|maick|Base agenda dental JavaFX (VBox + AnchorPane) con SceneBuilder
+cd1ed04|2026-10-06 10:50:44 -0500|maick|Agrega README con guia de instalacion desde cero
+24e6d59|2026-10-06 12:08:23 -0500|maick|Mapea Run/F6 a javafx:run para NetBeans
+eca6cb4|2026-10-06 12:27:34 -0500|maick|Limpia base minima (VBox+AnchorPane), README NetBeans, .env.example y modo de trabajo
+188cd34|2026-10-14 23:07:32 -0500|maick|Implementa capa completa JavaFX: login RBAC, 13 modulos, backup RF-15, odontograma FDI y reportes M8
+0fdf978|2026-10-19 15:46:53 -0500|maick|Optimiza rendimiento (HikariCP + consultas async), indices SQL y rediseno de login/shell segun prototipo UX-01
+ce47684|2026-10-22 02:43:32 -0500|maick|Migracion v3 completa: presupuesto, enmienda, tarifario, P4, agenda, comprobante y auditoria; pantallas M2-M13 alineadas con los HTML corregidos
+e4b4586|2026-10-22 07:26:48 -0500|maick|Cierra brechas de interfaz: motivo de anulacion del paciente (R22), tolerancia y motivo del arqueo (P6), consultorio por usuario (M9.1) y atajo Nuevo paciente (M5)
+9877bf0|2026-10-23 15:30:58 -0500|maick|F1: logging con Logback (consola + archivo rotativo) en arranque y pool
+4611404|2026-10-23 15:31:26 -0500|maick|test(util): CsvTest con 5 casos de encomillado (ROJO)
+7798a7a|2026-10-23 15:31:52 -0500|maick|feat(util): Csv.campo con Commons-lang3 (VERDE)
+b90284e|2026-10-23 15:33:18 -0500|maick|refactor(reportes): el controlador delega el encomillado en Csv (SRP)
+1fbf5c8|2026-10-23 15:49:48 -0500|maick|test(util): 18 casos de validacion de formularios (ROJO)
+f6b2d8e|2026-10-23 15:52:06 -0500|maick|feat(util): reglas de validacion con Commons-lang3 (VERDE)
+c0add7d|2026-10-23 15:59:07 -0500|maick|test(ui): validacion en vivo de campos y formulario (ROJO)
+bfe4982|2026-10-23 16:00:11 -0500|maick|feat(ui): infraestructura de validacion en vivo (CampoValidado + Formulario)
+dc217ef|2026-10-23 16:00:23 -0500|maick|chore(docs): saca material de estudio del repositorio del producto
+84b728b|2026-10-23 16:06:04 -0500|maick|test(ui): login y ficha de pacientes deben validar en vivo (ROJO)
+37202cc|2026-10-23 16:23:40 -0500|maick|feat(ui): login y ficha de pacientes validan en vivo (V3)
+aa4480d|2026-10-23 16:26:45 -0500|maick|chore(docs): ignora el material de estudio para que no vuelva al repo
+4907905|2026-10-23 16:29:37 -0500|maick|test(ui): usuarios y caja deben validar en vivo (ROJO)
+e2085bf|2026-10-23 16:48:15 -0500|maick|feat(ui): usuarios y caja validan en vivo (V4)
+e9bbb48|2026-10-24 07:51:44 -0500|maick|test(ui): agenda, presupuesto y configuracion deben validar en vivo (ROJO)
+cbd2019|2026-10-24 08:07:38 -0500|maick|feat(ui): agenda, presupuesto y configuracion validan en vivo (V5)
+99123a0|2026-10-24 08:35:01 -0500|maick|test(ui): la ficha clinica debe validar diagnostico, odontograma y plan (ROJO)
+7e4e692|2026-10-24 08:41:25 -0500|maick|feat(ui): la ficha clinica valida diagnostico, pieza y plan (V6)
+a34682c|2026-10-25 09:50:27 -0500|maick|docs(javadoc): plugin, package-info y documentacion de las clases principales (F1.3)
+68b920a|2026-10-25 10:07:38 -0500|maick|test(util): Excel de reportes con POI (ROJO)
+a99bfed|2026-10-25 10:07:42 -0500|maick|test(util): Csv.fila y Csv.campos con Guava (ROJO)
+ed72154|2026-10-25 10:07:46 -0500|maick|test(ui): M8 debe ofrecer Exportar CSV y Excel (ROJO)
+41a0871|2026-10-25 10:09:56 -0500|maick|feat(util): ReportesExcel genera el libro con POI (VERDE)
+264a28c|2026-10-25 10:09:57 -0500|maick|feat(util): Csv con Joiner y Splitter de Guava (VERDE)
+67b767f|2026-10-25 10:10:01 -0500|maick|feat(ui): Exportar Excel en M8 y CSV con Csv.fila (VERDE)
+3109aae|2026-10-25 10:14:05 -0500|maick|docs(javadoc): documenta ReportesExcel y Csv y regenera el sitio
+9d9c5f1|2026-10-25 10:14:09 -0500|maick|docs(apf3): ejemplo del Excel y captura de M8 con los dos botones
+970abfd|2026-10-25 23:46:38 -0500|maick|docs(diagramas): UML 2.5 con estilo Visual Paradigm y render local
+5307485|2026-10-25 23:47:00 -0500|maick|docs(apf3): informe grande de 15 secciones con UML y anexos
+acb92b8|2026-10-25 23:47:20 -0500|maick|docs(readme): alinea base, librerias, pruebas y modo individual (F4)
+2c719b9|2026-10-26 01:13:35 -0500|maick|docs(apf3): agrega los disenos dibujados a mano en el Anexo H
+ca74766|2026-10-26 01:32:50 -0500|maick|docs(apf3): reemplaza el BPMN de dos carriles por uno de tres
+57ddd0b|2026-10-26 02:09:27 -0500|maick|docs(apf3): BPMN con compuertas de cita, tratamiento y otra sesion

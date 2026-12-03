@@ -1,0 +1,14 @@
+﻿2026-10-26 02:45:44.888 INFO  [main] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Starting...
+2026-10-26 02:45:45.494 INFO  [main] com.zaxxer.hikari.pool.HikariPool - dentrix-pool - Added connection org.postgresql.jdbc.PgConnection@54c62d71
+2026-10-26 02:45:45.497 INFO  [main] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Start completed.
+2026-10-26 02:45:45.497 INFO  [main] p.edu.utp.dentrix.config.ConexionBD - Pool de conexiones iniciado: jdbc:postgresql://localhost:5432/dentrix?currentSchema=dentrix
+2026-10-26 02:46:36.765 INFO  [dentrix-pool-cierre] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Shutdown initiated...
+2026-10-26 02:46:36.774 INFO  [dentrix-pool-cierre] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Shutdown completed.
+2026-10-26 02:46:36.775 INFO  [dentrix-pool-cierre] p.edu.utp.dentrix.config.ConexionBD - Pool de conexiones cerrado
+2026-10-26 02:53:33.829 INFO  [main] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Starting...
+2026-10-26 02:53:34.267 INFO  [main] com.zaxxer.hikari.pool.HikariPool - dentrix-pool - Added connection org.postgresql.jdbc.PgConnection@57eda880
+2026-10-26 02:53:34.270 INFO  [main] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Start completed.
+2026-10-26 02:53:34.270 INFO  [main] p.edu.utp.dentrix.config.ConexionBD - Pool de conexiones iniciado: jdbc:postgresql://localhost:5432/dentrix?currentSchema=dentrix
+2026-10-26 02:53:44.313 INFO  [dentrix-pool-cierre] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Shutdown initiated...
+2026-10-26 02:53:44.319 INFO  [dentrix-pool-cierre] com.zaxxer.hikari.HikariDataSource - dentrix-pool - Shutdown completed.
+2026-10-26 02:53:44.319 INFO  [dentrix-pool-cierre] p.edu.utp.dentrix.config.ConexionBD - Pool de conexiones cerrado
